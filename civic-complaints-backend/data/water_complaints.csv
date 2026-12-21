@@ -1,0 +1,7 @@
+area,category,description,photo_url,phone,device_id,ip,verified,minutes_ago
+Jayanagar,Water,Main water pipeline burst near 4th Block bus stand,https://example.com/photos/pipe-burst-1.jpg,+919811112222,dev-wat-001,198.51.100.20,true,50
+Jayanagar,Water,Heavy water wastage from broken pipe at Jayanagar 4th Block,,+919811112223,dev-wat-002,198.51.100.21,true,20
+Whitefield,Water,Muddy and foul-smelling tap water supplied since morning,https://example.com/photos/dirty-water.jpg,+919811112224,dev-wat-003,198.51.100.22,false,40
+Whitefield,Water,Contaminated drinking water in Borewell Road apartments,,,dev-wat-004,198.51.100.23,false,12
+HSR Layout,Water,No water supply for the past 18 hours in Sector 2,,+919811112225,dev-wat-005,198.51.100.24,true,180
+HSR Layout,Water,Low water pressure across Sector 2 lanes 4 and 5,,+919811112226,dev-wat-006,198.51.100.25,false,8
