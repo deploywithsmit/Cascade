@@ -11,6 +11,7 @@ from google.genai import types
 from .agents import AgentError, plan
 from .ledger import Ledger
 from .planning import Plan, PlanRequest
+from .simulation_api import router as simulation_router
 
 
 class CompletedPlan(Plan):
@@ -41,6 +42,8 @@ def create_app(
                 app.state.gemini.close()
 
     app = FastAPI(title="Cascade", version="1.0.0", lifespan=lifespan)
+
+    app.include_router(simulation_router)
 
     @app.get("/health")
     def health():
