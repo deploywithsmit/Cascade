@@ -1,0 +1,7 @@
+{
+  "area": "MG Road",
+  "objective": "Coordinate a pipe repair, traffic management and access for complaint crews.",
+  "traffic": {"congestion_pct": 85, "off_peak_pct": 24},
+  "water": {"leak": "minor", "affected_households": 90},
+  "clusters": [{"category": "waterlogging", "reports": 14}]
+}
