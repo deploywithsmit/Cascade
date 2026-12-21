@@ -1,0 +1,7 @@
+area,category,description,photo_url,phone,device_id,ip,verified,minutes_ago
+MG Road,Traffic,Traffic signal stuck on red at Trinity Circle causing heavy jam,https://example.com/photos/mg-signal-1.jpg,+919876543210,dev-trf-001,203.0.113.10,true,45
+MG Road,Traffic,Signal not changing at Trinity Junction; commuters stuck for 20 mins,,+919876543211,dev-trf-002,203.0.113.11,false,30
+MG Road,Traffic,Same signal malfunction near MG Road metro exit,https://example.com/photos/mg-signal-2.jpg,,dev-trf-003,203.0.113.12,false,15
+Indiranagar,Traffic,Deep pothole on 100 Feet Road near CMH intersection,https://example.com/photos/pothole-1.jpg,+919876543212,dev-trf-004,203.0.113.13,true,150
+Indiranagar,Traffic,Large pothole slowing down two-wheelers on 100 Feet Road,,+919876543213,dev-trf-005,203.0.113.14,false,25
+Koramangala,Traffic,Illegal double parking blocking ambulance lane near Sony Signal,https://example.com/photos/parking-1.jpg,,dev-trf-006,203.0.113.15,false,10
