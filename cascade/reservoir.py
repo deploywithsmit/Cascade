@@ -1,7 +1,6 @@
 """Advisory daily reservoir projections. No plant interfaces."""
 
 import math
-import os
 from datetime import date, datetime, timedelta, timezone
 from statistics import mean
 from typing import Annotated
@@ -118,46 +117,49 @@ def demo():
     )
 
 
-def google_weather(r):
-    key = os.getenv("GOOGLE_WEATHER_API_KEY")
-    if not key:
-        return {}, "Weather API key unavailable"
+def open_meteo(r):
+    start = r.observed_at.astimezone(IST).date()
+    end = start + timedelta(days=14)
+    units = {
+        "temperature_2m_mean": "\u00b0C",
+        "relative_humidity_2m_mean": "%",
+        "wind_speed_10m_mean": "km/h",
+        "rain_sum": "mm",
+    }
     try:
-        res = httpx.get(
-            "https://weather.googleapis.com/v1/forecast/days:lookup",
-            headers={"X-Goog-Api-Key": key},
+        response = httpx.get(
+            "https://api.open-meteo.com/v1/forecast",
             params={
-                "location.latitude": r.latitude,
-                "location.longitude": r.longitude,
-                "days": 10,
-                "pageSize": 10,
-                "unitsSystem": "METRIC",
+                "latitude": r.latitude,
+                "longitude": r.longitude,
+                "daily": ",".join(units),
+                "timezone": "Asia/Kolkata",
+                "start_date": start.isoformat(),
+                "end_date": end.isoformat(),
             },
-            timeout=12,
+            timeout=10,
         )
-        res.raise_for_status()
-        result = {}
-        for item in res.json()["forecastDays"]:
+        response.raise_for_status()
+        payload = response.json()
+        if any(payload["daily_units"][k] != v for k, v in units.items()):
+            raise ValueError("Unexpected units")
+        daily = payload["daily"]
+        days = {}
+        for i, stamp in enumerate(daily["time"]):
             try:
-                periods = [item["daytimeForecast"], item["nighttimeForecast"]]
-                temps = [item["maxTemperature"], item["minTemperature"]]
-                if any(t["unit"] != "CELSIUS" for t in temps) or any(
-                    p["wind"]["speed"]["unit"] != "KILOMETERS_PER_HOUR"
-                    or p["precipitation"]["qpf"]["unit"] != "MILLIMETERS"
-                    for p in periods
-                ):
-                    continue
-                result[date(**item["displayDate"])] = Weather(
-                    temperature_c=mean(t["degrees"] for t in temps),
-                    humidity_pct=mean(p["relativeHumidity"] for p in periods),
-                    wind_kmh=mean(p["wind"]["speed"]["value"] for p in periods),
-                    rain_mm=sum(p["precipitation"]["qpf"]["quantity"] for p in periods),
-                )
-            except (TypeError, ValueError, KeyError):
+                day = date.fromisoformat(stamp)
+                if start <= day <= end:
+                    days[day] = Weather(
+                        temperature_c=daily["temperature_2m_mean"][i],
+                        humidity_pct=daily["relative_humidity_2m_mean"][i],
+                        wind_kmh=daily["wind_speed_10m_mean"][i],
+                        rain_mm=daily["rain_sum"][i],
+                    )
+            except (TypeError, ValueError, IndexError, KeyError):
                 continue
-        return result, None if result else "No complete Google Weather days"
+        return days, None if days else "No complete Open-Meteo days"
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
-        return {}, "Google Weather request failed"
+        return {}, "Open-Meteo request failed"
 
 
 def project(r, weather, conservation):
@@ -203,7 +205,7 @@ def project(r, weather, conservation):
             {
                 "day": str(day),
                 "weather": w.model_dump(include=set(Weather.model_fields)),
-                "source": "Google Weather" if day in weather else "Historical mean",
+                "source": "Open-Meteo" if day in weather else "Historical mean",
                 "samples": len(seasonal),
                 "opening": stored,
                 "inflow": inflow,

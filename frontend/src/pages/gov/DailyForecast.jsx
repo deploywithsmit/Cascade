@@ -77,7 +77,7 @@ export function DailyForecast({ rows, training }) {
           15-day outlook · {date(data[0].day)} – {date(data.at(-1).day)}
         </h3>
         <span className="text-slate-600 text-xs">
-          {training ? 'Simulated conditions' : 'Estimated conditions'} · Daily
+          {training ? 'Simulated dam readings' : 'Estimated conditions'} · Daily
           values
         </span>
       </div>
@@ -176,7 +176,7 @@ export function DailyForecast({ rows, training }) {
           : view === 1
             ? 'Demand is shown before conservation. Supply is the proposed amount for users.'
             : view === 2
-              ? 'Google days use the midpoint of the high and low temperatures. Other days use historical averages.'
+              ? 'Forecast temperatures are daily means. Missing days use historical averages.'
               : 'Evaporation is the water expected to leave the reservoir as vapour.'}
       </p>
       <div className="flex flex-wrap justify-between gap-1 pt-2">
@@ -230,7 +230,7 @@ export function DailyForecast({ rows, training }) {
           {day.label} · {day.risk}
         </strong>
         <p>
-          {training ? 'Training data' : day.source} · {fmt(day.temp, 1)} °C ·{' '}
+          {training && day.source === 'Historical mean' ? 'Simulated history' : day.source} · {fmt(day.temp, 1)} °C ·{' '}
           {fmt(day.weather.humidity_pct, 1)}% humidity ·{' '}
           {fmt(day.weather.wind_kmh, 1)} km/h wind · {fmt(day.weather.rain_mm)}{' '}
           mm rain

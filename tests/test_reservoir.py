@@ -54,7 +54,6 @@ def client(tmp_path, monkeypatch):
         "OFFICER_EMAIL",
         "SMTP_USER",
         "SMTP_PASSWORD",
-        "GOOGLE_WEATHER_API_KEY",
         "GEMINI_API_KEY",
     ]:
         monkeypatch.setenv(k, k + "@example.org")
@@ -80,7 +79,7 @@ def test_balance():
     for option in options:
         assert len(option["rows"]) == 15
         for i, x in enumerate(option["rows"]):
-            assert x["source"] == ("Historical mean" if i else "Google Weather")
+            assert x["source"] == ("Historical mean" if i else "Open-Meteo")
             assert x["opening"] + x["rain"] + x["inflow"] == pytest.approx(
                 x["outflow"] + x["evaporation"] + x["overflow"] + x["closing"]
             )
@@ -93,7 +92,8 @@ def test_balance():
     assert res.alternatives(r, {})[0]["critical"]
 
 
-def test_training(client):
+def test_training(client, monkeypatch):
+    monkeypatch.setattr(dc, "open_meteo", lambda r: ({}, "Offline"))
     log = client.app.state.ledger
     key = client.post("/reservoir/demo").json()["id"]
     base = "/reservoir/" + key
@@ -146,7 +146,7 @@ def test_live_cycle(client, monkeypatch):
     assert client.post("/reservoir/task", json=body).is_success
     assert client.post("/reservoir/task", json=body).status_code == 409
     monkeypatch.setattr(
-        dc, "google_weather", lambda r: ({r.observed_at.date(): r.history[0]}, None)
+        dc, "open_meteo", lambda r: ({r.observed_at.date(): r.history[0]}, None)
     )
     dc.analyse(client.app)
     cycle = client.get("/reservoir").json()["cycles"][0]
@@ -160,30 +160,23 @@ def test_live_cycle(client, monkeypatch):
     assert len(client.get("/reservoir").json()["cycles"]) == 2
 
 
-def test_google(monkeypatch):
-    monkeypatch.setenv("GOOGLE_WEATHER_API_KEY", "mock")
-    period = {
-        "relativeHumidity": 60,
-        "precipitation": {"qpf": {"quantity": 3, "unit": "MILLIMETERS"}},
-        "wind": {"speed": {"value": 10, "unit": "KILOMETERS_PER_HOUR"}},
-    }
+def test_open_meteo(monkeypatch):
+    r = res.demo()
+    day = r.observed_at.astimezone(res.IST).date()
     result = MagicMock()
     result.json.return_value = {
-        "forecastDays": [
-            {
-                "displayDate": {"year": 2026, "month": 12, "day": 1},
-                "daytimeForecast": period,
-                "nighttimeForecast": period,
-                "maxTemperature": {"degrees": 32, "unit": "CELSIUS"},
-                "minTemperature": {"degrees": 20, "unit": "CELSIUS"},
-            }
-        ]
+        "daily_units": {"temperature_2m_mean": "\u00b0C", "relative_humidity_2m_mean": "%",
+                        "wind_speed_10m_mean": "km/h", "rain_sum": "mm"},
+        "daily": {"time": [str(day), str(day + timedelta(days=1))],
+                  "temperature_2m_mean": [26, None], "relative_humidity_2m_mean": [60, 70],
+                  "wind_speed_10m_mean": [10, 11], "rain_sum": [6, 7]},
     }
-    monkeypatch.setattr(res.httpx, "get", lambda *a, **kw: result)
-    days, error = res.google_weather(res.demo())
-    assert not error
-    w = next(iter(days.values()))
-    assert w.temperature_c == 26 and w.rain_mm == 6
+    monkeypatch.setattr(res.httpx, "get", MagicMock(return_value=result))
+    days, error = res.open_meteo(r)
+    assert not error and list(days) == [day]
+    assert days[day].temperature_c == 26 and days[day].rain_mm == 6
+    result.json.return_value["daily_units"]["rain_sum"] = "inch"
+    assert not res.open_meteo(r)[0]
 
 
 def test_department_feed(client, monkeypatch):
@@ -199,7 +192,7 @@ def test_department_feed(client, monkeypatch):
         row = db.execute("SELECT * FROM dam_cycles").fetchone()
         assert row["state"] == "Submitted"
         assert json.loads(row["data"])["pollAfter"] > time.time()
-    monkeypatch.setattr(dc, "google_weather", lambda r: ({}, "Weather unavailable"))
+    monkeypatch.setattr(dc, "open_meteo", lambda r: ({}, "Weather unavailable"))
     dc.analyse(client.app)
     cycle = client.get("/reservoir").json()["cycles"][0]
     assert cycle["state"] == "On hold"
@@ -216,7 +209,7 @@ def test_pune_cycles_independent(client, monkeypatch):
     monkeypatch.delenv("DAM_NAME")
     monkeypatch.setenv("DAM_AUTOMATION", "1")
     monkeypatch.setattr(
-        dc, "google_weather", lambda r: ({r.observed_at.date(): r.history[0]}, None)
+        dc, "open_meteo", lambda r: ({r.observed_at.date(): r.history[0]}, None)
     )
     log = client.app.state.ledger
     now = int(time.time())

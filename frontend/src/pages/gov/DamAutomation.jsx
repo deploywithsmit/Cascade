@@ -75,7 +75,7 @@ function Plan({ cycle: c, send, busy }) {
             <div className="min-w-0 space-y-3">
               <p className="text-xs">
                 {d.weatherWarning ||
-                  'Weather from Google Weather where available.'}{' '}
+                  `${p.rows.filter(day => day.source === 'Open-Meteo').length} of 15 days from Open-Meteo.`}{' '}
                 Historical averages have higher uncertainty. No calibrated flood
                 or water-level prediction. MCM means million cubic metres.
               </p>
@@ -388,9 +388,7 @@ export function DamAutomation() {
                       data.dams.filter((d) => d.scheduled).length +
                       ' dams'}{' '}
                 ·{' '}
-                {data.weather
-                  ? 'Weather key configured'
-                  : 'Weather key missing'}
+                Weather from <a className="underline" href="https://open-meteo.com/">Open-Meteo</a>
               </p>
             )}
             {data && (
@@ -414,8 +412,7 @@ export function DamAutomation() {
                   </Button>
                 </div>
                 <p className="text-xs">
-                  Training uses the same synthetic exercise at each site. No
-                  emails or paid API calls.
+                  Training uses simulated dam readings and requests live weather. Missing days use simulated history. No emails.
                 </p>
               </>
             )}

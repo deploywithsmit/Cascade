@@ -20,7 +20,7 @@ from pydantic import Field
 from .agents import Tool, run_agent
 from .controls import paused
 from .planning import Record
-from .reservoir import IST, History, Reading, Report, alternatives, demo, google_weather
+from .reservoir import IST, History, Reading, Report, alternatives, demo, open_meteo
 from .twin import task_origin
 
 DAY = 86400
@@ -131,7 +131,6 @@ def configured():
             "WATER_EMAIL",
             "SMTP_USER",
             "SMTP_PASSWORD",
-            "GOOGLE_WEATHER_API_KEY",
             "GEMINI_API_KEY",
         )
     )
@@ -343,7 +342,11 @@ def analyse(app):
         d["started"] = int(time.time())
         save(db, k, "Processing", d)
     r = Report.model_validate(d["report"])
-    weather, warning = ({}, "Training data only") if row["demo"] else google_weather(r)
+    weather, warning = (
+        ({}, "No training coordinates available")
+        if row["demo"] and r.dam not in PUNE
+        else open_meteo(r)
+    )
     options = alternatives(r, weather)
     d["options"] = [{key: v for key, v in o.items() if key != "rows"} for o in options]
     allowed = [o for o in options if o["reduction"] >= d.get("minimum", 0)]
@@ -644,7 +647,7 @@ def mount(app, official, review):
             return {
                 "enabled": enabled(),
                 "configured": configured(),
-                "weather": bool(os.getenv("GOOGLE_WEATHER_API_KEY")),
+                "weather": "Open-Meteo",
                 "dams": [
                     {
                         "name": name,

@@ -302,7 +302,7 @@ Open **Dam & pipeline planning → 15-day dam operations**. This advisory workfl
 
 ### Local walkthrough
 
-1. Choose **Run training cycle** and wait for the worker to calculate the plan. This is an isolated synthetic example with simulated mail, no weather calls and no Gemini charges.
+1. Choose **Run training cycle** and wait for the worker to calculate the plan. This is an isolated synthetic example with simulated mail, live weather for Pune dams and no Gemini charges.
 2. Read the proposed reduction, rationale and daily balances. Switch the graph between Storage, Distribution, Temperature and Evaporation. Choose a day below the graph to see its temperature, evaporation, humidity, wind, rainfall and risk. Expand **Water balance** for all volumes including shortage and overflow. Open **Weather, calculations and alternatives** to inspect the assumptions.
 3. Enter a decision note. **Request changes** recalculates a new revision using your minimum conservation percentage. Gemini also receives the note in external mode. Review the new version before approving. **Reject plan** closes the proposal. **Approve plan** starts daily monitoring.
 4. In training, use **Simulate unexpected storage drop** to see a hold. A real exception requires a fresh department report and a new officer decision.
@@ -310,7 +310,7 @@ Open **Dam & pipeline planning → 15-day dam operations**. This advisory workfl
 
 ### Pune reservoir coverage
 
-The [Khadakwasla project summary](https://www.mpcb.gov.in/sites/default/files/public_hearing/exe_summary/2025-01/Executive_Summary_English_08012025.pdf#page=3) lists Khadakwasla, Panshet, Varasgaon and Temghar. The comparison table uses its published capacities for reference only. [Temghar map position](https://www.mahahp.gov.in/images/Publication%2001072019%20onwards/DSR_2021-22/ADHSR_2021-22_PUNE_REGION.pdf#page=55) is approximate. Use the department report for actual measurements and coordinates. Select a dam to inspect its cycles. Train all dams creates four independent synthetic plans with identical inputs and no live emails. Training data never populates the department comparison.
+The [Khadakwasla project summary](https://www.mpcb.gov.in/sites/default/files/public_hearing/exe_summary/2025-01/Executive_Summary_English_08012025.pdf#page=3) lists Khadakwasla, Panshet, Varasgaon and Temghar. The comparison table uses its published capacities for reference only. [Temghar map position](https://www.mahahp.gov.in/images/Publication%2001072019%20onwards/DSR_2021-22/ADHSR_2021-22_PUNE_REGION.pdf#page=55) is approximate. Use the department report for actual measurements and coordinates. Select a dam to inspect its cycles. Train all dams creates four independent synthetic plans with local forecasts and no live emails. Training data never populates the department comparison.
 
 ### Connecting department reservoirs
 
@@ -318,7 +318,7 @@ Leave DAM_AUTOMATION unset or 0 until approved for real outreach. Configure thes
 
 - Leave DAM_NAME and DAM_NAMES blank to schedule the four Pune dams independently. DAM_NAMES overrides the default schedule with a comma-separated list. The legacy DAM_NAME setting still restricts scheduling to one site. Each name must match its department report exactly. Use 2–70 letters, digits, spaces, periods, underscores or hyphens.
 - WATER_EMAIL receives report and work requests. OFFICER_EMAIL receives approvals and exceptions. SMTP_USER and SMTP_PASSWORD enable implicit TLS email on port 465. SMTP_HOST defaults to smtp.gmail.com. Without CASCADE_PUBLIC_URL the private links only work on the Cascade laptop. For remote use provide an authenticated, reachable HTTPS deployment with individual officer accounts. Keep task links private. Anyone holding the link can submit readings for that active cycle.
-- GOOGLE_WEATHER_API_KEY is a dedicated server key with Google Weather API enabled. GEMINI_API_KEY is required for function calling. Check provider billing, data-sharing permissions and permitted retention before enabling real data. The weather service receives coordinates. Gemini receives the dam identifier, calculations and officer feedback.
+- Open-Meteo requires no key for non-commercial use. GEMINI_API_KEY is required for function calling. Check provider billing, data-sharing permissions and permitted retention before enabling real data. The weather service receives coordinates. Gemini receives the dam identifier, calculations and officer feedback.
 - DAM_FEED_URL and DAM_FEED_TOKEN are optional for an HTTPS department integration. With no feed the department supplies the structured data via its private link. No email inbox scraping or PDF extraction is provided.
 - Set DAM_AUTOMATION=1 and run docker compose up -d --wait api. Once configured, startup triggers one request per scheduled dam immediately. This can send email and incur provider charges. Subsequent requests are due every 15 days. Keep the service and its SQLite volume available. One API worker is recommended. Set the switch to 0 and recreate the API to pause external communications.
 
@@ -337,7 +337,7 @@ The private task page accepts JSON uploads or pasted structured data. Use the bl
 
 ### Calculations and limitations
 
-The 15 days start on the report date in IST. The Google Weather daily endpoint provides at most ten dates. Only complete metric days are used. Temperature averages minimum and maximum, humidity and wind average the two periods and precipitation sums both quantities. Missing dates use the historical monthly mean or the available history if no same-month records exist. These are high-uncertainty estimates. A total Google Weather failure blocks external approval.
+The 15 days start on the report date in IST. [Open-Meteo](https://open-meteo.com/) provides daily mean temperature, humidity and wind plus total rain for 15 dates. Missing dates use the historical monthly mean or the available history if no same-month records exist. These are high-uncertainty estimates. A total Open-Meteo failure blocks external approval.
 
 The simplified evaporation estimate multiplies the supplied coefficient by the saturation vapour pressure deficit in kPa and a wind multiplier of 1 + wind_kmh / 3.6. Millimetres times area in square kilometres times 0.001 yields MCM. Rainfall is direct surface rain only. Inflow blends current and historical seasonal inflow equally. Demand and consumption blend the current day and historical weekday means. No catchment routing, validated hydraulic model or probabilistic flood warning is implied.
 
