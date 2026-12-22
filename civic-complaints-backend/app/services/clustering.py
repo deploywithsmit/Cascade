@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timedelta
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -5,6 +6,17 @@ from sqlalchemy.orm import Session
 from app.models import Cluster, utcnow
 
 CLUSTER_WINDOW_HOURS = 1
+
+
+def normalize_area(area: str) -> str:
+    # Match a road with its junction qualifier, keeping other street names intact.
+    clean = " ".join(area.split())
+    clean = re.sub(r"(?i)\bm\.?\s*g\.?\s+road\b", "MG Road", clean)
+    return re.sub(
+        r"(?i)(\b(?:road|street|avenue))\s+junction(?:,?\s+sector\s+\d+)?$",
+        r"\1",
+        clean,
+    )
 
 
 def assign_to_cluster(
@@ -15,7 +27,7 @@ def assign_to_cluster(
 ) -> tuple[Cluster, bool]:
     """Match area & category against clusters from the last hour; increment or create."""
     current_time = now or utcnow()
-    area_clean = area.strip()
+    area_clean = normalize_area(area)
     category_clean = category.strip()
     window_start = current_time - timedelta(hours=CLUSTER_WINDOW_HOURS)
 

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta name="referrer" content="no-referrer" />
+  <title>Cascade | Water Department</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      background: #f3f6f8;
+      color: #173552;
+      margin: 0;
+    }
+    main {
+      max-width: 760px;
+      margin: auto;
+      padding: 24px;
+      background: white;
+    }
+    textarea,
+    input,
+    button {
+      font: inherit;
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      margin: 10px 0;
+    }
+    textarea,
+    pre {
+      font: 14px monospace;
+      overflow: auto;
+      max-height: 24rem;
+    }
+    button {
+      background: #116e64;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+  body{background:#f4f7f6;color:#162722;font-family:Inter,system-ui,sans-serif;padding:clamp(10px,4vw,48px)}main{margin:0 auto;border:1px solid #dee7e4;border-radius:14px;box-shadow:0 6px 28px #19342d08;padding:clamp(18px,4vw,36px)}h1{letter-spacing:-.035em;font-weight:600}button{background:linear-gradient(#40877d,#21635c);border-radius:24px;font-weight:600}input,textarea{border:1px solid #cedbd7;border-radius:9px}summary{cursor:pointer;color:#156459} </style>
+  <main>
+    <strong>CASCADE · WATER DEPARTMENT</strong>
+    <h1 id="name">Reservoir reporting</h1>
+    <p id="status" role="status">Loading…</p>
+    <details hidden id="plan">
+      <summary>Approved daily advisory · verify before field action</summary>
+      <pre id="rows"></pre>
+    </details>
+    <form hidden id="form">
+      <p>
+        Upload a JSON export or complete the template below. All volumes are in
+        million cubic metres. Use daily totals. Outflow includes deliveries,
+        losses and fixed releases. Enter the level in metres, surface area in
+        km² and the observation time with UTC offset.
+      </p>
+      <p id="guide">
+        Include at least seven distinct earlier dates with usage and weather.
+        Use a department-validated evaporation coefficient. Do not include
+        credentials or personal information.
+      </p>
+      <label
+        >JSON report<input
+          id="file"
+          type="file"
+          accept=".json,application/json"
+      /></label>
+      <label
+        >Review readings<textarea id="body" rows="18" required></textarea>
+      </label>
+      <label id="progress"
+        >Work completed and exceptions<input id="note" maxlength="500"
+      /></label>
+      <button id="submit">Submit report</button>
+    </form>
+    <p id="error" role="alert"></p>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id),
+      token = location.hash.slice(1)
+    let update = false
+    async function call(body) {
+      const response = await fetch('/api/reservoir/task', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, ...body }),
+      })
+      const data = await response.json()
+      if (!response.ok)
+        throw new Error(
+          Array.isArray(data.detail)
+            ? data.detail
+                .slice(0, 5)
+                .map((e) => e.loc.slice(1).join('.') + ' · ' + e.msg)
+                .join(' / ')
+            : data.detail,
+        )
+      return data
+    }
+    async function load() {
+      const d = await call({ action: 'view' })
+      el('name').textContent = d.dam + ' · ' + d.state
+      update = d.state === 'Monitoring'
+      el('status').textContent =
+        d.exception ||
+        (d.state === 'Requested'
+          ? 'Report due ' + new Date(d.deadline * 1000).toLocaleString()
+          : update
+            ? 'Provide a fresh update each day.'
+            : 'No action required.')
+      el('form').hidden = !['Monitoring', 'Requested', 'On hold'].includes(
+        d.state,
+      )
+      el('plan').hidden = !update
+      if (update)
+        el('rows').textContent =
+          (d.actions || []).map((a) => a.action + ' ' + a.why).join('\n') +
+          '\n\n' +
+          d.plan.rows
+            .map(
+              (x) =>
+                x.day +
+                ' · Supply ' +
+                x.delivered.toFixed(3) +
+                ' MCM · Total outflow ' +
+                x.outflow.toFixed(3) +
+                ' MCM · ' +
+                x.risk,
+            )
+            .join('\n')
+      el('progress').hidden = !update
+      el('guide').hidden = update
+      el('body').value = JSON.stringify(d.template, null, 2)
+      el('submit').textContent = update
+        ? 'Submit daily update'
+        : 'Submit report'
+    }
+    el('file').onchange = async (e) => {
+      if (e.target.files.length)
+        el('body').value = await e.target.files[0].text()
+    }
+    el('form').onsubmit = async (e) => {
+      e.preventDefault()
+      el('submit').disabled = true
+      try {
+        await call({
+          action: update ? 'update' : 'report',
+          [update ? 'reading' : 'report']: JSON.parse(el('body').value),
+          note: el('note').value,
+        })
+        el('form').hidden = true
+        el('status').textContent =
+          'Saved. Reopen this private link for the next update.'
+        el('error').textContent = ''
+      } catch (err) {
+        el('error').textContent = err.message
+      } finally {
+        el('submit').disabled = false
+      }
+    }
+    load().catch((e) => (el('status').textContent = e.message))
+  </script>
+</html>

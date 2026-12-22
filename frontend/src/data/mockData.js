@@ -76,7 +76,7 @@ export const INITIAL_COMPLAINTS = [
     clusterId: 'CLU-TRF-209',
     phoneVerified: false,
     photoUrl: null,
-    triageNote: 'Traffic Agent flagged emergency corridor impact if MG Road diversion runs concurrently.',
+    triageNote: 'Traffic Agentic AI flagged emergency corridor impact if MG Road diversion runs concurrently.',
   },
   {
     id: 'CMP-2026-4804',
@@ -102,7 +102,7 @@ export const INITIAL_COMPLAINTS = [
     clusterId: 'CLU-WTR-104',
     phoneVerified: false,
     photoUrl: null,
-    triageNote: 'Grouped with CLU-WTR-104 by Civic Agent semantic deduplication.',
+    triageNote: 'Grouped with CLU-WTR-104 by Civic Agentic AI semantic deduplication.',
   },
   {
     id: 'CMP-2026-4785',
@@ -468,13 +468,12 @@ export const INITIAL_RECOMMENDATIONS = [
     costComparison: {
       uncoordinatedCost: 185000,
       recommendedCost: 12500,
-      computeCost: 148,
       netSimulatedSavings: 172352,
     },
     whyExplanation: [
       'Traffic telemetry shows MG Road vehicle volume drops by 86% after 11:00 PM compared to daytime peaks.',
-      'Civic Agent flagged 6 active sanitation and streetlight requests in Sector 14 whose dispatch trucks rely on MG Road Feeder.',
-      'Water Agent verified residential storage tanks can sustain a 4-hour overnight valve isolation without household outage.',
+      'Civic Agentic AI flagged 6 active sanitation and streetlight requests in Sector 14 whose dispatch trucks rely on MG Road Feeder.',
+      'Water Agentic AI verified residential storage tanks can sustain a 4-hour overnight valve isolation without household outage.',
     ],
     generatedAt: '2026-12-21T08:46:00+05:30',
     decisionNote: '',
@@ -518,12 +517,11 @@ export const INITIAL_RECOMMENDATIONS = [
     costComparison: {
       uncoordinatedCost: 112000,
       recommendedCost: 18400,
-      computeCost: 112,
       netSimulatedSavings: 93488,
     },
     whyExplanation: [
-      'Water Agent identified silt buildup at Ring Road catch-pit preventing normal stormwater discharge.',
-      'Traffic Agent confirmed Outer Bypass has 42% spare capacity between 03:30 PM and 05:00 PM.',
+      'Water Agentic AI identified silt buildup at Ring Road catch-pit preventing normal stormwater discharge.',
+      'Traffic Agentic AI confirmed Outer Bypass has 42% spare capacity between 03:30 PM and 05:00 PM.',
     ],
     generatedAt: '2026-12-21T08:12:00+05:30',
     decisionNote: '',
@@ -533,7 +531,7 @@ export const INITIAL_RECOMMENDATIONS = [
 export const INITIAL_AGENTS = [
   {
     id: 'civic-agent',
-    name: 'Civic Agent',
+    name: 'Civic Agentic AI',
     model: 'Gemini 2.5 Flash',
     role: 'Complaint Triage & Semantic Clustering',
     status: 'Running',
@@ -542,7 +540,6 @@ export const INITIAL_AGENTS = [
     executionInfo: {
       tasksToday: 142,
       avgLatencyMs: 680,
-      tokensUsed: '184k',
       confidence: '96.4%',
     },
     responsibilities: [
@@ -554,12 +551,12 @@ export const INITIAL_AGENTS = [
     activityLog: [
       { time: '08:41 AM', message: 'Merged CMP-2026-4812 into existing cluster CLU-WTR-104 (14 reports).' },
       { time: '08:25 AM', message: 'Flagged SLA delay correlation in Nehru Market Lane 3 (CLU-CVC-312).' },
-      { time: '07:56 AM', message: 'Escalated Ring Road waterlogging surge to Water Agent.' },
+      { time: '07:56 AM', message: 'Escalated Ring Road waterlogging surge to Water Agentic AI.' },
     ],
   },
   {
     id: 'water-agent',
-    name: 'Water Agent',
+    name: 'Water Agentic AI',
     model: 'Gemini 2.5 Flash',
     role: 'Pipeline Diagnostics & Drainage Analysis',
     status: 'Completed',
@@ -568,7 +565,6 @@ export const INITIAL_AGENTS = [
     executionInfo: {
       tasksToday: 58,
       avgLatencyMs: 920,
-      tokensUsed: '112k',
       confidence: '94.8%',
     },
     responsibilities: [
@@ -584,7 +580,7 @@ export const INITIAL_AGENTS = [
   },
   {
     id: 'traffic-agent',
-    name: 'Traffic Agent',
+    name: 'Traffic Agentic AI',
     model: 'Gemini 2.5 Flash',
     role: 'Corridor Flow & Disruption Forecasting',
     status: 'Requires Attention',
@@ -593,7 +589,6 @@ export const INITIAL_AGENTS = [
     executionInfo: {
       tasksToday: 74,
       avgLatencyMs: 840,
-      tokensUsed: '149k',
       confidence: '95.1%',
     },
     responsibilities: [
@@ -610,7 +605,7 @@ export const INITIAL_AGENTS = [
   },
   {
     id: 'coordinator-agent',
-    name: 'Coordinator Agent',
+    name: 'Coordinator Agentic AI',
     model: 'Gemini 2.5 Pro',
     role: 'Cross-Service Conflict Resolution',
     status: 'Waiting',
@@ -619,11 +614,10 @@ export const INITIAL_AGENTS = [
     executionInfo: {
       tasksToday: 29,
       avgLatencyMs: 1420,
-      tokensUsed: '96k',
       confidence: '97.2%',
     },
     responsibilities: [
-      'Receives solution proposals from Civic, Water, and Traffic agents',
+      'Receives solution proposals from Civic, Water and Traffic Agentic AI',
       'Identifies cross-departmental scheduling conflicts',
       'Coordinates interdependent municipal services',
       'Suggests the least harmful combined action plan for official approval',
@@ -640,132 +634,39 @@ export const INITIAL_AGENT_TIMELINE = [
   {
     id: 'tl-1',
     time: '08:46 AM',
-    agent: 'Coordinator Agent',
+    agent: 'Coordinator Agentic AI',
     event: 'Synthesized Thursday night repair plan (REC-COORD-01) awaiting official approval.',
     severity: 'Normal Dependency',
   },
   {
     id: 'tl-2',
     time: '08:45 AM',
-    agent: 'Traffic Agent',
+    agent: 'Traffic Agentic AI',
     event: 'Flagged Critical Cascade if MG Road closes during 10 AM – 3 PM commuter peak.',
     severity: 'Critical Impact',
   },
   {
     id: 'tl-3',
     time: '08:43 AM',
-    agent: 'Water Agent',
+    agent: 'Water Agentic AI',
     event: 'Submitted overnight valve isolation proposal (11 PM – 4 AM) with zero household outage.',
     severity: 'Normal Dependency',
   },
   {
     id: 'tl-4',
     time: '08:41 AM',
-    agent: 'Civic Agent',
+    agent: 'Civic Agentic AI',
     event: 'Clustered duplicate complaint CMP-2026-4812 into CLU-WTR-104 (14 total reports).',
     severity: 'Predicted Risk',
   },
   {
     id: 'tl-5',
     time: '08:05 AM',
-    agent: 'Water Agent',
-    event: 'Evaluated Ring Road Underpass stormwater pumping schedule with Traffic Agent.',
+    agent: 'Water Agentic AI',
+    event: 'Evaluated Ring Road Underpass stormwater pumping schedule with Traffic Agentic AI.',
     severity: 'Normal Dependency',
   },
 ]
-
-export const COST_LEDGER_DATA = {
-  // All amounts in INR (₹). Simulated demo estimates only.
-  summary: {
-    totalComputeSpending: 1420,
-    civicAgentSpending: 310,
-    waterAgentSpending: 295,
-    trafficAgentSpending: 365,
-    coordinatorSpending: 450,
-    estimatedDamagePrevented: 485000, // Simulated Estimate
-  },
-  agentWiseSpending: [
-    { agent: 'Civic Agent', spending: 310, tasks: 142 },
-    { agent: 'Water Agent', spending: 295, tasks: 58 },
-    { agent: 'Traffic Agent', spending: 365, tasks: 74 },
-    { agent: 'Coordinator', spending: 450, tasks: 29 },
-  ],
-  dailyComputeSeries: [
-    { day: '15 Dec', spend: 980, damagePreventedEstimate: 290000 },
-    { day: '16 Dec', spend: 1120, damagePreventedEstimate: 340000 },
-    { day: '17 Dec', spend: 1050, damagePreventedEstimate: 315000 },
-    { day: '18 Dec', spend: 1290, damagePreventedEstimate: 410000 },
-    { day: '19 Dec', spend: 1340, damagePreventedEstimate: 430000 },
-    { day: '20 Dec', spend: 1510, damagePreventedEstimate: 510000 },
-    { day: '21 Dec', spend: 1420, damagePreventedEstimate: 485000 },
-  ],
-  costTable: [
-    {
-      id: 'COST-901',
-      agentName: 'Coordinator Agent',
-      taskName: 'Cross-Service Conflict Optimization (MG Road Valve Repair)',
-      computeCost: 148,
-      executionTime: '1.42s',
-      date: '2026-12-21',
-    },
-    {
-      id: 'COST-900',
-      agentName: 'Traffic Agent',
-      taskName: 'Peak Corridor Spillover Simulation (Sector 14 → Ward 4)',
-      computeCost: 96,
-      executionTime: '0.89s',
-      date: '2026-12-21',
-    },
-    {
-      id: 'COST-899',
-      agentName: 'Water Agent',
-      taskName: '400mm Main Isolation & Pressure Reserve Check',
-      computeCost: 82,
-      executionTime: '0.94s',
-      date: '2026-12-21',
-    },
-    {
-      id: 'COST-898',
-      agentName: 'Civic Agent',
-      taskName: 'Batch Semantic Deduplication (CLU-WTR-104)',
-      computeCost: 54,
-      executionTime: '0.62s',
-      date: '2026-12-21',
-    },
-    {
-      id: 'COST-897',
-      agentName: 'Coordinator Agent',
-      taskName: 'Ring Road Underpass Stormwater & Freight Plan',
-      computeCost: 112,
-      executionTime: '1.31s',
-      date: '2026-12-21',
-    },
-    {
-      id: 'COST-896',
-      agentName: 'Traffic Agent',
-      taskName: 'Station Circle Signal Failure Reroute Prediction',
-      computeCost: 88,
-      executionTime: '0.81s',
-      date: '2026-12-20',
-    },
-    {
-      id: 'COST-895',
-      agentName: 'Civic Agent',
-      taskName: 'SLA Impact Triage for Nehru Market Sanitation',
-      computeCost: 49,
-      executionTime: '0.58s',
-      date: '2026-12-20',
-    },
-    {
-      id: 'COST-894',
-      agentName: 'Water Agent',
-      taskName: 'Underpass Catch-Pit Drainage Flow Model',
-      computeCost: 76,
-      executionTime: '0.91s',
-      date: '2026-12-20',
-    },
-  ],
-}
 
 export const INITIAL_NOTIFICATIONS = [
   {
@@ -780,7 +681,7 @@ export const INITIAL_NOTIFICATIONS = [
   {
     id: 'NOTIF-2',
     title: 'AI Plan Ready for Official Review',
-    description: 'Coordinator Agent recommends Thursday Night repair window (REC-COORD-01).',
+    description: 'Coordinator Agentic AI recommends Thursday Night repair window (REC-COORD-01).',
     time: '4 mins ago',
     type: 'recommendation',
     read: false,

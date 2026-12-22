@@ -71,7 +71,7 @@ export function AgentCard({ agent, onRunDiagnostic }) {
             <div className="rounded-lg border border-gray-100 bg-white p-2">
               <p className="text-[10px] uppercase text-gray-400">Model</p>
               <p className="mt-0.5 text-xs font-semibold text-gray-800 truncate">
-                {agent.model.replace('Gemini ', '')}
+                {agent.model.replace(/^gemini[- ]/i, '')}
               </p>
             </div>
             <div className="rounded-lg border border-gray-100 bg-white p-2">
@@ -81,15 +81,13 @@ export function AgentCard({ agent, onRunDiagnostic }) {
               </p>
             </div>
             <div className="rounded-lg border border-gray-100 bg-white p-2">
-              <p className="text-[10px] uppercase text-gray-400">Latency</p>
               <p className="mt-0.5 text-xs font-bold text-gray-900 tabular-nums">
-                {agent.executionInfo.avgLatencyMs}ms
+                Last tool · {agent.executionInfo.tool || '—'}
               </p>
             </div>
             <div className="rounded-lg border border-gray-100 bg-white p-2">
-              <p className="text-[10px] uppercase text-gray-400">Confidence</p>
               <p className="mt-0.5 text-xs font-bold text-[#11796E] tabular-nums">
-                {agent.executionInfo.confidence}
+                {agent.executionInfo.tool?'Audit':'Confidence'} · {agent.executionInfo.confidence}
               </p>
             </div>
           </div>
@@ -125,7 +123,7 @@ export function AgentCard({ agent, onRunDiagnostic }) {
                     agent.lastActivity === 'Running now' && 'animate-spin'
                   )}
                 />
-                Sync Agent
+                Refresh activity
               </Button>
             </div>
 

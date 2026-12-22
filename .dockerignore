@@ -1,0 +1,22 @@
+# Only application sources and dependency manifests belong in the build context.
+**
+!requirements.txt
+!cascade/*.py
+!civic-complaints-backend/requirements.txt
+!civic-complaints-backend/app/**/*.py
+!civic-complaints-backend/scripts/*.py
+!civic-complaints-backend/data/*.csv
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/vite.config.js
+!frontend/index.html
+!frontend/src/**
+!frontend/public/**
+!nginx.conf
+**/.env*
+**/__pycache__
+**/node_modules
+**/dist
+**/.git
+**/*.db*
+**/*.sqlite*

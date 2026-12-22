@@ -10,11 +10,11 @@ import {
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { cn } from '@/utils/cn'
 
-function renderNodeIcon(id) {
-  if (id.includes('water-service')) return <Droplets className="h-4 w-4" />
+function renderNodeIcon(id, domain) {
+  if (domain==='Water' || id.includes('water-service')) return <Droplets className="h-4 w-4" />
   if (id.includes('water-repair')) return <Construction className="h-4 w-4" />
   if (id.includes('water-leakage') || id.includes('waterlogging')) return <Waves className="h-4 w-4" />
-  if (id.includes('traffic') || id.includes('road-closure')) return <Car className="h-4 w-4" />
+  if (domain==='Traffic' || id.includes('traffic') || id.includes('road-closure')) return <Car className="h-4 w-4" />
   return <ClipboardList className="h-4 w-4" />
 }
 
@@ -69,7 +69,7 @@ export function DependencyNode({ id, data, selected }) {
                 : 'border-[#11796E]/15 bg-[#E8F5F2] text-[#11796E]'
             )}
           >
-            {renderNodeIcon(id)}
+            {renderNodeIcon(id, data.nodeKind)}
           </div>
           <div className="min-w-0">
             <p className="text-sm font-bold text-gray-900 leading-tight truncate">{data.title}</p>

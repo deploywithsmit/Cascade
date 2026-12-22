@@ -8,10 +8,8 @@ import { useCascade } from '@/context/useCascade'
 
 export function SettingsPage() {
   const {
-    backendMode,
-    setBackendMode,
-    apiEndpoint,
-    setApiEndpoint,
+    backendMode: currentMode,
+    apiEndpoint: currentEndpoint,
     rateLimitThreshold,
     setRateLimitThreshold,
     sessionSubmissionCount,
@@ -19,11 +17,42 @@ export function SettingsPage() {
     resetDemoData,
   } = useCascade()
 
+  const [backendMode,setBackendMode] = useState(currentMode)
+  const [apiEndpoint,setApiEndpoint] = useState(currentEndpoint)
   const [savedNotice, setSavedNotice] = useState('')
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault()
-    setSavedNotice('Settings updated for the active browser session.')
+    let endpoint
+    try {
+      const url = new URL(apiEndpoint)
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error()
+      endpoint = url.href.replace(/\/+$/, '')
+    } catch {
+      setSavedNotice('Enter the gateway URL including http:// or https://.')
+      return
+    }
+    if (backendMode === 'fastapi' && endpoint !== currentEndpoint) {
+      try {
+        const responses = await Promise.all(['/api/health', '/civic/health'].map(async path => {
+          const response = await fetch(endpoint + path, {signal:AbortSignal.timeout(5000)})
+          return response.ok && (await response.json()).status === 'ok'
+        }))
+        if (!responses.every(Boolean)) throw new Error()
+      } catch {
+        setSavedNotice('Both services must be reachable at that gateway. Settings unchanged.')
+        return
+      }
+    }
+    localStorage.setItem('cascade_mode', backendMode)
+    localStorage.setItem('cascade_endpoint', endpoint)
+    if (backendMode !== currentMode || endpoint !== currentEndpoint) {
+      sessionStorage.removeItem('cascade_live_token')
+      sessionStorage.removeItem('cascade_gov_auth')
+      window.location.assign('/gov/access')
+      return
+    }
+    setSavedNotice('Settings saved for this browser.')
     setTimeout(() => setSavedNotice(''), 3000)
   }
 
@@ -38,7 +67,7 @@ export function SettingsPage() {
                 Backend &amp; FastAPI Integration Settings
               </CardTitle>
               <CardDescription>
-                Configure how CASCADE connects to FastAPI &amp; Gemini services
+                Configure how CASCADE connects to FastAPI &amp; Cascade Agentic AI services
               </CardDescription>
             </div>
             <Badge variant="teal">
@@ -55,19 +84,19 @@ export function SettingsPage() {
                   Data Source Mode
                 </label>
                 <Select value={backendMode} onChange={(e) => setBackendMode(e.target.value)}>
-                  <option value="simulated">Simulated Local Demo Data (Default)</option>
-                  <option value="fastapi">External FastAPI + Gemini API</option>
+                  <option value="simulated">Simulated Local Demo Data</option>
+                  <option value="fastapi">Live FastAPI + Cascade Agentic AI (Default)</option>
                 </Select>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-800 mb-1.5">
-                  FastAPI Base Endpoint
+                  Gateway URL (serves /api and /civic)
                 </label>
                 <Input
                   value={apiEndpoint}
                   onChange={(e) => setApiEndpoint(e.target.value)}
-                  placeholder="http://localhost:8000/api/v1"
+                  disabled={backendMode === "simulated"} placeholder="http://127.0.0.1:5173"
                   className="font-mono text-xs"
                 />
               </div>
@@ -79,17 +108,17 @@ export function SettingsPage() {
                   Public Citizen Rate-Limit Threshold
                 </label>
                 <Select
+                  disabled={currentMode === 'fastapi'}
                   value={String(rateLimitThreshold)}
                   onChange={(e) => setRateLimitThreshold(Number(e.target.value))}
                 >
                   <option value="2">2 submissions / session</option>
                   <option value="3">3 submissions / session (Default)</option>
-                  <option value="5">5 submissions / session</option>
+                  <option value="5">{currentMode === 'fastapi' ? '5 submissions / rolling hour' : '5 submissions / session'}</option>
                   <option value="10">10 submissions / session</option>
                 </Select>
                 <p className="mt-1 text-xs text-gray-500">
-                  Current session count: {sessionSubmissionCount}. Exceeding triggers Screen 4
-                  Rate-Limit state.
+                  Session submissions: {sessionSubmissionCount}. {currentMode === 'fastapi' && 'The server enforces the rolling limit.'}
                 </p>
               </div>
             </div>
@@ -106,7 +135,7 @@ export function SettingsPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setSessionSubmissionCount(0)}
+                disabled={currentMode === 'fastapi'} onClick={() => setSessionSubmissionCount(0)}
               >
                 Reset Citizen Rate-Limit Counter
               </Button>
@@ -122,7 +151,7 @@ export function SettingsPage() {
             Demonstration State Controls
           </CardTitle>
           <CardDescription>
-            Restore original complaints, clusters, agent logs, and unapproved AI recommendations
+            Restore original complaints, clusters, Agentic AI logs, and unapproved AI recommendations
           </CardDescription>
         </CardHeader>
         <CardContent className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -132,7 +161,7 @@ export function SettingsPage() {
           </p>
           <Button
             type="button"
-            variant="dangerOutline"
+            variant="dangerOutline" disabled={currentMode === 'fastapi'}
             onClick={() => {
               resetDemoData()
               setSavedNotice('All demonstration datasets restored to initial baseline.')

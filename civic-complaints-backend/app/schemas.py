@@ -15,6 +15,7 @@ class OTPResponse(BaseModel):
 
 
 class ComplaintCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     area: str = Field(..., min_length=1, max_length=120)
     category: str = Field(..., min_length=1, max_length=80)
     description: str = Field(..., min_length=1, max_length=5000)
@@ -61,6 +62,16 @@ class ComplaintSubmitResponse(BaseModel):
     is_duplicate_cluster: bool
 
 
+class ClusterMember(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    area: str
+    category: str
+    description: str
+    created_at: datetime
+    verified: bool
+
+
 class ClusterComplaintsResponse(BaseModel):
     cluster: ClusterOut
-    complaints: list[ComplaintOut]
+    complaints: list[ClusterMember]

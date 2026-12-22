@@ -3,7 +3,7 @@ import {
   Bot,
   FileText,
   GitFork,
-  IndianRupee,
+  Droplets,
   Layers,
   LayoutDashboard,
   Lock,
@@ -16,12 +16,12 @@ import { useCascade } from '@/context/useCascade'
 import { cn } from '@/utils/cn'
 
 const NAV_ITEMS = [
-  { label: 'Overview', path: '/gov/overview', icon: LayoutDashboard, key: 'overview' },
-  { label: 'Dependency Map', path: '/gov/dependencies', icon: GitFork, key: 'dependencies' },
+  { label: 'Command center', path: '/gov/overview', icon: LayoutDashboard, key: 'overview' },
+  { label: 'Dam & pipeline planning', path: '/gov/water', icon: Droplets, key: 'water' },
+  { label: 'Dependency map', path: '/gov/dependencies', icon: GitFork, key: 'dependencies' },
   { label: 'Complaints', path: '/gov/complaints', icon: FileText, key: 'complaints' },
-  { label: 'Clusters', path: '/gov/complaints?tab=clusters', icon: Layers, key: 'clusters' },
-  { label: 'AI Agents', path: '/gov/agents', icon: Bot, key: 'agents' },
-  { label: 'Cost Ledger', path: '/gov/costs', icon: IndianRupee, key: 'costs' },
+  { label: 'Service plans', path: '/gov/operations', icon: Layers, key: 'operations' },
+  { label: 'Agentic AI', path: '/gov/agents', icon: Bot, key: 'agents' },
   { label: 'Settings', path: '/gov/settings', icon: Settings, key: 'settings' },
 ]
 
@@ -37,9 +37,9 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
     if (key === 'overview') return location.pathname === '/gov/overview'
     if (key === 'dependencies') return location.pathname === '/gov/dependencies'
     if (key === 'complaints') return location.pathname === '/gov/complaints' && activeTab !== 'clusters'
-    if (key === 'clusters') return location.pathname === '/gov/complaints' && activeTab === 'clusters'
+    if (key === 'operations') return location.pathname === '/gov/operations'
     if (key === 'agents') return location.pathname === '/gov/agents'
-    if (key === 'costs') return location.pathname === '/gov/costs'
+    if (key === 'water') return location.pathname === '/gov/water'
     if (key === 'settings') return location.pathname === '/gov/settings'
     return false
   }
@@ -51,7 +51,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
   }
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-white border-r border-gray-200">
+    <div className="flex h-full overflow-y-auto flex-col justify-between bg-white border-r border-gray-200">
       <div>
         <div className="flex h-16 items-center justify-between border-b border-gray-200 px-5">
           <Link to="/gov/overview" onClick={onCloseMobile}>
@@ -70,8 +70,8 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         </div>
 
         <div className="px-3 pt-4">
-          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-            Control Room
+          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Pune · Civic services
           </p>
           <nav className="space-y-1" aria-label="Government dashboard navigation">
             {NAV_ITEMS.map((item) => {
@@ -80,6 +80,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
               return (
                 <Link
                   key={item.key}
+                  aria-current={active?"page":undefined}
                   to={item.path}
                   onClick={onCloseMobile}
                   className={cn(
@@ -90,7 +91,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                   )}
                 >
                   <span className="flex items-center gap-3">
-                    <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-[#11796E]' : 'text-gray-400')} />
+                    <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-[#11796E]' : 'text-slate-500')} />
                     <span>{item.label}</span>
                   </span>
                   {item.key === 'dependencies' && activeCascadesCount > 0 && (
@@ -111,7 +112,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
           onClick={onCloseMobile}
           className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"
         >
-          <LogOut className="h-3.5 w-3.5 text-gray-400" />
+          <LogOut className="h-3.5 w-3.5 text-slate-500" />
           Public Citizen Portal
         </Link>
         <button
@@ -120,7 +121,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
           className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-gray-600 hover:bg-[#FEF2F2] hover:text-[#DC2626] transition-colors cursor-pointer"
         >
           <Lock className="h-3.5 w-3.5" />
-          Lock Control Room
+          Lock workspace
         </button>
       </div>
     </div>
@@ -128,9 +129,6 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
 
   return (
     <>
-      {/* Desktop / Tablet permanent sidebar */}
-      <aside className="hidden lg:block lg:w-64 lg:shrink-0">{sidebarContent}</aside>
-
       {/* Mobile & Tablet Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">

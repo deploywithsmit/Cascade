@@ -3,17 +3,20 @@ import { AlertCircle, CheckCircle2, Loader2, RefreshCw, ShieldCheck } from 'luci
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
-import { DEMO_OTP_CODE } from '@/data/mockData'
+
 import { cascadeService } from '@/services/cascadeService'
 import { cn } from '@/utils/cn'
 import { validateOtpCode } from '@/utils/validators'
 
 export function OtpVerificationCard({
   phoneNumber = '9876543210',
+  initialCode,
+  preview = false,
   onVerified,
   onSkip,
   submittingAfterVerify = false,
 }) {
+  const [hint, setHint] = useState(initialCode)
   const [digits, setDigits] = useState(['', '', '', '', '', ''])
   const [status, setStatus] = useState('pending') // 'pending' | 'verifying' | 'verified' | 'error'
   const [feedback, setFeedback] = useState('')
@@ -80,10 +83,14 @@ export function OtpVerificationCard({
     setStatus('verifying')
     setFeedback('')
     try {
-      const res = await cascadeService.verifyOtp(phoneNumber, digits.join(''))
+      const code = digits.join('')
+      if (preview) {
+        if (code !== hint) throw new Error('Invalid preview code.')
+      } else {
+        await onVerified(code)
+      }
       setStatus('verified')
-      setFeedback(res.message)
-      onVerified?.(digits.join(''))
+      setFeedback(preview ? 'Preview only. No report was submitted.' : 'Verified.')
     } catch (err) {
       setStatus('error')
       setFeedback(err.message || 'Invalid OTP code. Please try again.')
@@ -94,11 +101,15 @@ export function OtpVerificationCard({
     setResending(true)
     setFeedback('')
     try {
-      await cascadeService.sendOtp(phoneNumber)
+      const sent = preview ? {demoOtpHint: initialCode} : await cascadeService.sendOtp(phoneNumber)
+      setHint(sent.demoOtpHint)
       setResendTimer(30)
       setStatus('pending')
       setDigits(['', '', '', '', '', ''])
       inputsRef.current[0]?.focus()
+    } catch (error) {
+      setStatus('error')
+      setFeedback(error.message)
     } finally {
       setResending(false)
     }
@@ -117,7 +128,7 @@ export function OtpVerificationCard({
             <div>
               <CardTitle className="text-lg">Optional Phone OTP Verification</CardTitle>
               <CardDescription>
-                Verify <span className="font-medium text-gray-800">{maskedPhone}</span> for priority SMS updates.
+                Verify <span className="font-medium text-gray-800">{maskedPhone}</span> with the mock SMS code.
               </CardDescription>
             </div>
           </div>
@@ -134,12 +145,12 @@ export function OtpVerificationCard({
       <CardContent className="p-6 space-y-5">
         <div className="rounded-lg border border-[#11796E]/20 bg-[#E8F5F2]/60 px-3.5 py-2.5 text-xs text-[#0D5F56] flex flex-wrap items-center justify-between gap-2">
           <span>
-            Simulated Demo OTP: <strong className="font-mono font-semibold">{DEMO_OTP_CODE}</strong> (enter another code to test invalid state)
+            Simulated Demo OTP: <strong className="font-mono font-semibold">{hint}</strong> (enter another code to test invalid state)
           </span>
           <button
             type="button"
             onClick={() => {
-              setDigits(DEMO_OTP_CODE.split(''))
+              if (hint) setDigits(hint.split(''))
               setStatus('pending')
               setFeedback('')
             }}
@@ -216,7 +227,7 @@ export function OtpVerificationCard({
 
               <button
                 type="button"
-                disabled={resendTimer > 0 || resending || status === 'verified'}
+                disabled={resendTimer > 0 || resending || submittingAfterVerify || status === 'verified'}
                 onClick={handleResend}
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-[#11796E] disabled:text-gray-400 hover:underline cursor-pointer disabled:cursor-not-allowed"
               >
@@ -226,7 +237,9 @@ export function OtpVerificationCard({
             </div>
 
             {onSkip && (
-              <Button type="button" variant="outline" onClick={onSkip} disabled={submittingAfterVerify}>
+              <Button type="button" variant="outline" onClick={async () => {
+            try { await onSkip() } catch (error) { setStatus('error'); setFeedback(error.message) }
+          }} disabled={submittingAfterVerify}>
                 Skip OTP &amp; Submit Directly
               </Button>
             )}

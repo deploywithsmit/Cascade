@@ -12,7 +12,7 @@ export function validateComplaintForm({ location, category, description, phone }
   }
 
   if (!description || !description.trim()) {
-    errors.description = 'Please describe the problem briefly so AI agents can triage it.'
+    errors.description = 'Please describe the problem briefly so Civic Agentic AI can triage it.'
   } else if (description.trim().length < 15) {
     errors.description = 'Description must be at least 15 characters for accurate classification.'
   }

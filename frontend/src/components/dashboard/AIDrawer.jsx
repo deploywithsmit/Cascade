@@ -1,3 +1,4 @@
+import { DrawerContent } from '@/components/dashboard/DrawerContent'
 import { Sparkles, X } from 'lucide-react'
 import { RecommendationCard } from '@/components/dashboard/RecommendationCard'
 import { useCascade } from '@/context/useCascade'
@@ -29,14 +30,14 @@ export function AIDrawer() {
         aria-label="AI Recommendation Drawer"
         className="relative z-10 flex h-full w-full max-w-lg flex-col border-l border-gray-200 bg-[#F3F4F6] shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-gray-200 bg-white px-5 py-4">
+        <div className="studio-band flex items-center justify-between px-5 py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E8F5F2] text-[#11796E]">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
               <h2 className="text-base font-bold text-gray-900">AI Recommendation Drawer</h2>
-              <p className="text-xs text-gray-500">Coordinator Agent Decision Support</p>
+              <p className="text-xs text-gray-500">Coordinator Agentic AI Decision Support</p>
             </div>
           </div>
 
@@ -50,7 +51,7 @@ export function AIDrawer() {
           </button>
         </div>
 
-        {/* Switcher between coordinator recommendations */}
+        <DrawerContent>
         <div className="border-b border-gray-200 bg-white px-5 py-2.5 flex items-center gap-2 overflow-x-auto">
           {recommendations.map((rec) => {
             const active = rec.id === current.id
@@ -66,7 +67,7 @@ export function AIDrawer() {
                     : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
                 )}
               >
-                {rec.id} • {rec.status === 'Approved Action' ? 'Approved' : rec.status === 'Rejected' ? 'Rejected' : 'Pending'}
+                {rec.shortId || rec.id} • {rec.status === 'Approved Action' ? 'Approved' : rec.status === 'Rejected' ? 'Rejected' : 'Pending'}
               </button>
             )
           })}
@@ -74,10 +75,11 @@ export function AIDrawer() {
 
         <div className="flex-1 overflow-y-auto p-5">
           <RecommendationCard
-            recommendation={current}
+            key={current?.id} recommendation={current}
             onDecision={handleRecommendationDecision}
           />
         </div>
+      </DrawerContent>
       </aside>
     </div>
   )

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { OtpVerificationCard } from '@/components/public/OtpVerificationCard'
 import { useCascade } from '@/context/useCascade'
+import { DEMO_OTP_CODE } from '@/data/mockData'
 import { cascadeService } from '@/services/cascadeService'
 
 export function OtpVerificationPage() {
@@ -18,11 +19,13 @@ export function OtpVerificationPage() {
   const pendingComplaint = location.state?.pendingComplaint || null
   const [submitting, setSubmitting] = useState(false)
 
-  const finalizeComplaint = async (verified) => {
+
+
+  const finalizeComplaint = async (otpCode) => {
     if (!pendingComplaint) return
     setSubmitting(true)
     try {
-      const payload = { ...pendingComplaint, phoneVerified: verified }
+      const payload = { ...pendingComplaint, phoneVerified: Boolean(otpCode), otpCode }
       const result = await cascadeService.submitPublicComplaint(payload, {
         existingClusters: clusters,
         submissionCount: sessionSubmissionCount,
@@ -52,20 +55,12 @@ export function OtpVerificationPage() {
       </div>
 
       <OtpVerificationCard
-        phoneNumber={pendingComplaint?.phone || '9876543210'}
+        preview={!pendingComplaint}
+        phoneNumber={pendingComplaint?.phone || '0000000000'}
+        initialCode={pendingComplaint ? location.state?.demoOtpHint : DEMO_OTP_CODE}
         submittingAfterVerify={submitting}
-        onVerified={() => {
-          if (pendingComplaint) {
-            setTimeout(() => finalizeComplaint(true), 600)
-          }
-        }}
-        onSkip={() => {
-          if (pendingComplaint) {
-            finalizeComplaint(false)
-          } else {
-            navigate('/report')
-          }
-        }}
+        onVerified={finalizeComplaint}
+        onSkip={() => pendingComplaint ? finalizeComplaint() : navigate('/report')}
       />
     </div>
   )

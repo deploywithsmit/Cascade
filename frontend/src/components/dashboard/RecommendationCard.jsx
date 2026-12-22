@@ -20,7 +20,16 @@ export function RecommendationCard({ recommendation, onDecision }) {
   const [note, setNote] = useState('')
   const [showRejectNote, setShowRejectNote] = useState(false)
 
-  if (!recommendation) return null
+  const [reviewError,setReviewError] = useState('')
+  const [saving,setSaving] = useState(false)
+  async function save(decision){
+    setSaving(true)
+    setReviewError('')
+    try { await onDecision(recommendation.id,decision,note) }
+    catch(error){setReviewError(error.message)}
+    finally {setSaving(false)}
+  }
+  if (!recommendation) return <p className="text-sm text-gray-600">Open an active cluster in Complaints &amp; Clusters and choose Plan response to request a recommendation.</p>
 
   const isProposed = recommendation.status === 'AI Proposed'
   const isApproved = recommendation.status === 'Approved Action'
@@ -55,7 +64,7 @@ export function RecommendationCard({ recommendation, onDecision }) {
               )}
             >
               {isApproved
-                ? 'Official Approved Action (Active Dispatch)'
+                ? 'Official approval recorded'
                 : isRejected
                   ? 'Rejected Proposal (Awaiting Re-Plan)'
                   : 'AI Recommendation — Pending Official Sign-Off'}
@@ -75,7 +84,7 @@ export function RecommendationCard({ recommendation, onDecision }) {
                 : 'bg-white text-[#11796E] border border-[#11796E]/20'
           )}
         >
-          {recommendation.id}
+          {recommendation.shortId || recommendation.id}
         </span>
       </div>
 
@@ -172,7 +181,7 @@ export function RecommendationCard({ recommendation, onDecision }) {
             Cost Comparison (Simulated Estimate)
           </h4>
         </div>
-        <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+        <div className="grid grid-cols-2 gap-2 pt-1 text-center">
           <div className="rounded-lg border border-[#DC2626]/20 bg-[#FEF2F2]/50 p-2.5">
             <p className="text-[11px] text-gray-500">Uncoordinated</p>
             <p className="mt-0.5 text-sm font-bold text-[#DC2626] tabular-nums">
@@ -180,15 +189,9 @@ export function RecommendationCard({ recommendation, onDecision }) {
             </p>
           </div>
           <div className="rounded-lg border border-[#11796E]/25 bg-[#E8F5F2]/60 p-2.5">
-            <p className="text-[11px] text-gray-500">AI Plan Cost</p>
+            <p className="text-[11px] text-gray-500">Planned disruption</p>
             <p className="mt-0.5 text-sm font-bold text-[#11796E] tabular-nums">
               {formatINR(recommendation.costComparison.recommendedCost)}
-            </p>
-          </div>
-          <div className="rounded-lg border border-gray-200 bg-gray-50 p-2.5">
-            <p className="text-[11px] text-gray-500">AI Compute</p>
-            <p className="mt-0.5 text-sm font-bold text-gray-900 tabular-nums">
-              {formatINR(recommendation.costComparison.computeCost)}
             </p>
           </div>
         </div>
@@ -212,7 +215,7 @@ export function RecommendationCard({ recommendation, onDecision }) {
           {showRejectNote && (
             <div className="space-y-2">
               <label className="block text-xs font-medium text-gray-700">
-                Optional Rejection Reason (sent back to Coordinator Agent)
+                Optional Rejection Reason (sent back to Coordinator Agentic AI)
               </label>
               <Textarea
                 value={note}
@@ -223,10 +226,11 @@ export function RecommendationCard({ recommendation, onDecision }) {
             </div>
           )}
 
+          {reviewError && <p role="alert" className="text-red-600">{reviewError}</p>}
           <div className="grid grid-cols-2 gap-3">
             <Button
               type="button"
-              onClick={() => onDecision?.(recommendation.id, 'approve', note)}
+              disabled={saving} onClick={() => save('approve')}
               className="w-full"
             >
               <CheckCircle2 className="h-4 w-4" />
@@ -245,9 +249,9 @@ export function RecommendationCard({ recommendation, onDecision }) {
             ) : (
               <Button
                 type="button"
-                variant="danger"
+                variant="danger" disabled={saving}
                 onClick={() => {
-                  onDecision?.(recommendation.id, 'reject', note)
+                  save('reject')
                   setShowRejectNote(false)
                 }}
                 className="w-full"

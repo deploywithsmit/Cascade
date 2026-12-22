@@ -1,0 +1,1348 @@
+{
+  "run": {
+    "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+    "event": "d6f16129-0bf7-435d-aa26-ea532b12e6da",
+    "payload": {
+      "source": "synthetic",
+      "observed_at": "2026-12-22T07:08:44.593504Z",
+      "area": "MG Road",
+      "objective": "Prepare water response",
+      "project": "Demo Dam",
+      "policy": "Demo-v1",
+      "effective": "2025-01-01",
+      "unit": "MCM",
+      "storage": 32.0,
+      "capacity": 100.0,
+      "dead": 5.0,
+      "reserve": 10.0,
+      "committed": 1.0,
+      "measured_previous_release": 0.0,
+      "surface_km2": 10.0,
+      "evaporation_mm": 100.0,
+      "inflow": [
+        2.0,
+        3.0,
+        9.0,
+        12.0
+      ],
+      "demand": {
+        "domestic": 4.0,
+        "agriculture": 3.0,
+        "industry": 2.0,
+        "other": 1.0
+      },
+      "priority": [
+        "domestic",
+        "agriculture",
+        "industry",
+        "other"
+      ],
+      "entitlement": {
+        "domestic": 4.0,
+        "agriculture": 3.0,
+        "industry": 2.0,
+        "other": 1.0
+      },
+      "essential": 3.0,
+      "segments": [
+        {
+          "sensor": "S1",
+          "upstream": "A",
+          "downstream": "B",
+          "zone": "North",
+          "road": "Park Rd",
+          "valves": [
+            "V1",
+            "V2"
+          ],
+          "baseline_bar": 5.0,
+          "previous_bar": 5.0,
+          "pressure_bar": 5.0,
+          "inlet_lps": 110.0,
+          "outlet_lps": 110.0,
+          "branches_lps": 0.0,
+          "tank_fill_lps": 0.0,
+          "tolerance_lps": 2.0,
+          "minutes": 60,
+          "state": "steady",
+          "residual_bar": 3.0,
+          "minimum_bar": 2.0,
+          "population": 1000,
+          "hospital": false
+        },
+        {
+          "sensor": "S2",
+          "upstream": "B",
+          "downstream": "C",
+          "zone": "Central",
+          "road": "MG Road",
+          "valves": [
+            "V2",
+            "V3"
+          ],
+          "baseline_bar": 5.0,
+          "previous_bar": 5.0,
+          "pressure_bar": 2.0,
+          "inlet_lps": 110.0,
+          "outlet_lps": 40.0,
+          "branches_lps": 0.0,
+          "tank_fill_lps": 0.0,
+          "tolerance_lps": 2.0,
+          "minutes": 60,
+          "state": "steady",
+          "residual_bar": 3.0,
+          "minimum_bar": 2.0,
+          "population": 1000,
+          "hospital": true
+        }
+      ],
+      "threshold_bar": 1.0,
+      "major_lps": 30.0,
+      "window_min": 15,
+      "treated_mcm": 0.5,
+      "permitted": true,
+      "quality": "industrial",
+      "distance_km": 3.0,
+      "connected": true,
+      "delivery_cost": 20.0,
+      "budget": 40.0,
+      "recycling_pct": null,
+      "roof_m2": 500.0,
+      "rain_mm": 40.0,
+      "daily_m3": 100.0,
+      "baseline_m3": 90.0,
+      "tank_m3": 80.0,
+      "tank_capacity": 120.0,
+      "tankers": 4,
+      "truck_m3": 10.0,
+      "routes_min": {
+        "East": 30.0,
+        "West": 50.0
+      },
+      "restricted": [],
+      "emergency_access": true,
+      "crew_available": true,
+      "congestion": 80,
+      "off_peak": 25,
+      "reports": 3,
+      "field_confirmed": false
+    },
+    "evidence": {
+      "aquapulse": {
+        "candidates": [
+          {
+            "segment": "B \u2192 C",
+            "sensor": "S2",
+            "zone": "Central",
+            "road": "MG Road",
+            "status": "suspected",
+            "severity": "high",
+            "confidence": "high",
+            "evidence": [
+              "steady",
+              60,
+              2.0,
+              70.0
+            ],
+            "drop_bar": 3.0,
+            "bar_per_min": -0.05,
+            "imbalance_lps": 70.0,
+            "loss_lps": 70.0,
+            "loss_m3": 252.0,
+            "range_m3": [
+              244.79999999999998,
+              259.2
+            ],
+            "isolation_candidates": [
+              "V2",
+              "V3"
+            ],
+            "pressure": "Hold pending engineering review",
+            "hospital": true,
+            "population": 1000
+          },
+          {
+            "segment": "A \u2192 B",
+            "sensor": "S1",
+            "zone": "North",
+            "road": "Park Rd",
+            "status": "normal",
+            "severity": "unclassified",
+            "confidence": "baseline",
+            "evidence": [
+              "steady",
+              60,
+              5.0,
+              0
+            ],
+            "drop_bar": 0.0,
+            "bar_per_min": 0.0,
+            "imbalance_lps": 0,
+            "loss_lps": 0,
+            "loss_m3": 0,
+            "range_m3": null,
+            "isolation_candidates": [],
+            "pressure": "Hold pending engineering review",
+            "hospital": false,
+            "population": 1000
+          }
+        ],
+        "loss_lps": 70.0,
+        "warning": false,
+        "next": "Field inspection and repair review"
+      },
+      "correlate": {
+        "area": "MG Road",
+        "reports": 3,
+        "corroboration": true,
+        "verified": false
+      },
+      "distribution": {
+        "zones": [
+          {
+            "zone": "Central",
+            "trips": [
+              {
+                "truck": 4,
+                "route": "East",
+                "arrival_min": 30.0,
+                "load_m3": 10.0
+              },
+              {
+                "truck": 3,
+                "route": "East",
+                "arrival_min": 30.0,
+                "load_m3": 10.0
+              }
+            ],
+            "unserved_m3": 0.0,
+            "notice": "Central: possible interruption over next 24 hours, subject to inspection"
+          }
+        ],
+        "unserved_m3": 0.0
+      },
+      "reuse": {
+        "industrial_mcm": 0.5,
+        "eligible": true,
+        "groundwater": "requires authority verification",
+        "rain_capture_m3": 16.0,
+        "recycling_pct": null,
+        "above_baseline_m3": 10.0
+      },
+      "jalsankalp": {
+        "policy": "Demo-v1",
+        "effective": "2025-01-01",
+        "project": "Demo Dam",
+        "unit": "MCM",
+        "reserve": 10.0,
+        "scenarios": {
+          "normal": [
+            {
+              "month": 1,
+              "opening": 17.0,
+              "inflow": 2.0,
+              "evaporation": 1.0,
+              "loss": 0.0060479999999999996,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "demand": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "shortage": {
+                "domestic": 0.0,
+                "agriculture": 0.0,
+                "industry": 0.0,
+                "other": 0.0
+              },
+              "deficit": 0.0,
+              "reserve_risk": false,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 7.493952,
+              "essential_gap": 0
+            },
+            {
+              "month": 2,
+              "opening": 7.493952,
+              "inflow": 3.0,
+              "evaporation": 1.0,
+              "loss": 0.0,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.4939520000000002,
+                "other": 0.0
+              },
+              "demand": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "shortage": {
+                "domestic": 0.0,
+                "agriculture": 0.0,
+                "industry": 0.006047999999999831,
+                "other": 1.0
+              },
+              "deficit": 1.0060479999999998,
+              "reserve_risk": true,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 0.0,
+              "essential_gap": 0
+            },
+            {
+              "month": 3,
+              "opening": 0.0,
+              "inflow": 9.0,
+              "evaporation": 1.0,
+              "loss": 0.0,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 0.0,
+                "other": 0.0
+              },
+              "demand": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "shortage": {
+                "domestic": 0.0,
+                "agriculture": 0.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "deficit": 2.5,
+              "reserve_risk": true,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 0.0,
+              "essential_gap": 0
+            },
+            {
+              "month": 4,
+              "opening": 0.0,
+              "inflow": 12.0,
+              "evaporation": 1.0,
+              "loss": 0.0,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "demand": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "shortage": {
+                "domestic": 0.0,
+                "agriculture": 0.0,
+                "industry": 0.0,
+                "other": 0.0
+              },
+              "deficit": 0.0,
+              "reserve_risk": false,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 0.5,
+              "essential_gap": 0
+            }
+          ],
+          "delayed": [
+            {
+              "month": 1,
+              "opening": 17.0,
+              "inflow": 0.8,
+              "evaporation": 1.0,
+              "loss": 0.0060479999999999996,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "demand": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "shortage": {
+                "domestic": 0.0,
+                "agriculture": 0.0,
+                "industry": 0.0,
+                "other": 0.0
+              },
+              "deficit": 0.0,
+              "reserve_risk": false,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 6.293952000000001,
+              "essential_gap": 0
+            },
+            {
+              "month": 2,
+              "opening": 6.293952000000001,
+              "inflow": 1.2000000000000002,
+              "evaporation": 1.0,
+              "loss": 0.0,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 4.0,
+                "agriculture": 1.493952000000001,
+                "industry": 0.0,
+                "other": 0.0
+              },
+              "demand": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "shortage": {
+                "domestic": 0.0,
+                "agriculture": 1.506047999999999,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "deficit": 4.006047999999999,
+              "reserve_risk": true,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 0.0,
+              "essential_gap": 0
+            },
+            {
+              "month": 3,
+              "opening": 0.0,
+              "inflow": 3.6,
+              "evaporation": 1.0,
+              "loss": 0.0,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 1.6,
+                "agriculture": 0.0,
+                "industry": 0.0,
+                "other": 0.0
+              },
+              "demand": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "shortage": {
+                "domestic": 2.4,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "deficit": 7.9,
+              "reserve_risk": true,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 0.0,
+              "essential_gap": 1.4
+            },
+            {
+              "month": 4,
+              "opening": 0.0,
+              "inflow": 4.800000000000001,
+              "evaporation": 1.0,
+              "loss": 0.0,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 2.8000000000000007,
+                "agriculture": 0.0,
+                "industry": 0.0,
+                "other": 0.0
+              },
+              "demand": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "shortage": {
+                "domestic": 1.1999999999999993,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "deficit": 6.699999999999999,
+              "reserve_risk": true,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 0.0,
+              "essential_gap": 0.1999999999999993
+            }
+          ],
+          "drought": [
+            {
+              "month": 1,
+              "opening": 17.0,
+              "inflow": 0.2,
+              "evaporation": 1.0,
+              "loss": 0.0060479999999999996,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "demand": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "shortage": {
+                "domestic": 0.0,
+                "agriculture": 0.0,
+                "industry": 0.0,
+                "other": 0.0
+              },
+              "deficit": 0.0,
+              "reserve_risk": false,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 5.6939519999999995,
+              "essential_gap": 0
+            },
+            {
+              "month": 2,
+              "opening": 5.6939519999999995,
+              "inflow": 0.30000000000000004,
+              "evaporation": 1.0,
+              "loss": 0.0,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 3.9939519999999993,
+                "agriculture": 0.0,
+                "industry": 0.0,
+                "other": 0.0
+              },
+              "demand": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "shortage": {
+                "domestic": 0.0060480000000007195,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "deficit": 5.506048000000001,
+              "reserve_risk": true,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 0.0,
+              "essential_gap": 0
+            },
+            {
+              "month": 3,
+              "opening": 0.0,
+              "inflow": 0.9,
+              "evaporation": 1.0,
+              "loss": 0.0,
+              "committed": 0,
+              "unmet_commitment": 1.0,
+              "allocation": {
+                "domestic": 0,
+                "agriculture": 0,
+                "industry": 0,
+                "other": 0
+              },
+              "demand": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "shortage": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "deficit": 9.5,
+              "reserve_risk": true,
+              "reserve_draw": 0.09999999999999998,
+              "spill": 0.0,
+              "closing": -0.09999999999999998,
+              "essential_gap": 3.0
+            },
+            {
+              "month": 4,
+              "opening": -0.09999999999999998,
+              "inflow": 1.2000000000000002,
+              "evaporation": 1.0,
+              "loss": 0.0,
+              "committed": 0.10000000000000009,
+              "unmet_commitment": 0.8999999999999999,
+              "allocation": {
+                "domestic": 0,
+                "agriculture": 0,
+                "industry": 0,
+                "other": 0
+              },
+              "demand": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "shortage": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "deficit": 9.5,
+              "reserve_risk": true,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 0.0,
+              "essential_gap": 3.0
+            }
+          ],
+          "growth": [
+            {
+              "month": 1,
+              "opening": 17.0,
+              "inflow": 2.0,
+              "evaporation": 1.0,
+              "loss": 0.0060479999999999996,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 2.0,
+                "other": 1.0
+              },
+              "demand": {
+                "domestic": 5.0,
+                "agriculture": 3.75,
+                "industry": 2.0,
+                "other": 1.25
+              },
+              "shortage": {
+                "domestic": 1.0,
+                "agriculture": 0.75,
+                "industry": 0.0,
+                "other": 0.25
+              },
+              "deficit": 2.0,
+              "reserve_risk": false,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 6.993952,
+              "essential_gap": 0
+            },
+            {
+              "month": 2,
+              "opening": 6.993952,
+              "inflow": 3.0,
+              "evaporation": 1.0,
+              "loss": 0.0,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 0.9939520000000002,
+                "other": 0.0
+              },
+              "demand": {
+                "domestic": 5.0,
+                "agriculture": 3.75,
+                "industry": 2.0,
+                "other": 1.25
+              },
+              "shortage": {
+                "domestic": 1.0,
+                "agriculture": 0.75,
+                "industry": 1.0060479999999998,
+                "other": 1.25
+              },
+              "deficit": 4.006048,
+              "reserve_risk": true,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 0.0,
+              "essential_gap": 0
+            },
+            {
+              "month": 3,
+              "opening": 0.0,
+              "inflow": 9.0,
+              "evaporation": 1.0,
+              "loss": 0.0,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 0.0,
+                "other": 0.0
+              },
+              "demand": {
+                "domestic": 5.0,
+                "agriculture": 3.75,
+                "industry": 2.0,
+                "other": 1.25
+              },
+              "shortage": {
+                "domestic": 1.0,
+                "agriculture": 0.75,
+                "industry": 2.0,
+                "other": 1.25
+              },
+              "deficit": 5.0,
+              "reserve_risk": true,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 0.0,
+              "essential_gap": 0
+            },
+            {
+              "month": 4,
+              "opening": 0.0,
+              "inflow": 12.0,
+              "evaporation": 1.0,
+              "loss": 0.0,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 2.0,
+                "other": 1.0
+              },
+              "demand": {
+                "domestic": 5.0,
+                "agriculture": 3.75,
+                "industry": 2.0,
+                "other": 1.25
+              },
+              "shortage": {
+                "domestic": 1.0,
+                "agriculture": 0.75,
+                "industry": 0.0,
+                "other": 0.25
+              },
+              "deficit": 2.0,
+              "reserve_risk": true,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 0.0,
+              "essential_gap": 0
+            }
+          ],
+          "unrepaired": [
+            {
+              "month": 1,
+              "opening": 17.0,
+              "inflow": 2.0,
+              "evaporation": 1.0,
+              "loss": 0.18144,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "demand": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "shortage": {
+                "domestic": 0.0,
+                "agriculture": 0.0,
+                "industry": 0.0,
+                "other": 0.0
+              },
+              "deficit": 0.0,
+              "reserve_risk": false,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 7.3185600000000015,
+              "essential_gap": 0
+            },
+            {
+              "month": 2,
+              "opening": 7.3185600000000015,
+              "inflow": 3.0,
+              "evaporation": 1.0,
+              "loss": 0.18144,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.1371200000000012,
+                "other": 0.0
+              },
+              "demand": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "shortage": {
+                "domestic": 0.0,
+                "agriculture": 0.0,
+                "industry": 0.36287999999999876,
+                "other": 1.0
+              },
+              "deficit": 1.3628799999999988,
+              "reserve_risk": true,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 0.0,
+              "essential_gap": 0
+            },
+            {
+              "month": 3,
+              "opening": 0.0,
+              "inflow": 9.0,
+              "evaporation": 1.0,
+              "loss": 0.18144,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 4.0,
+                "agriculture": 2.8185599999999997,
+                "industry": 0.0,
+                "other": 0.0
+              },
+              "demand": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "shortage": {
+                "domestic": 0.0,
+                "agriculture": 0.18144000000000027,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "deficit": 2.6814400000000003,
+              "reserve_risk": true,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 0.0,
+              "essential_gap": 0
+            },
+            {
+              "month": 4,
+              "opening": 0.0,
+              "inflow": 12.0,
+              "evaporation": 1.0,
+              "loss": 0.18144,
+              "committed": 1.0,
+              "unmet_commitment": 0.0,
+              "allocation": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "demand": {
+                "domestic": 4.0,
+                "agriculture": 3.0,
+                "industry": 1.5,
+                "other": 1.0
+              },
+              "shortage": {
+                "domestic": 0.0,
+                "agriculture": 0.0,
+                "industry": 0.0,
+                "other": 0.0
+              },
+              "deficit": 0.0,
+              "reserve_risk": false,
+              "reserve_draw": 0,
+              "spill": 0.0,
+              "closing": 0.31855999999999973,
+              "essential_gap": 0
+            }
+          ]
+        },
+        "pani_kapat": [
+          {
+            "month": 2,
+            "zone": "MG Road",
+            "duration_days": 30,
+            "phase": "restriction review",
+            "potential_savings_mcm": 4.006047999999999,
+            "essential_gap": 0
+          },
+          {
+            "month": 3,
+            "zone": "MG Road",
+            "duration_days": 30,
+            "phase": "restriction review",
+            "potential_savings_mcm": 6.5,
+            "essential_gap": 1.4
+          },
+          {
+            "month": 4,
+            "zone": "MG Road",
+            "duration_days": 30,
+            "phase": "restriction review",
+            "potential_savings_mcm": 6.5,
+            "essential_gap": 0.1999999999999993
+          }
+        ],
+        "alternative": "Prioritize permitted reuse and leak repair",
+        "range_mcm": [
+          0.0,
+          0.5
+        ]
+      },
+      "review_shortage": {
+        "options": [
+          {
+            "month": 2,
+            "zone": "MG Road",
+            "duration_days": 30,
+            "phase": "restriction review",
+            "potential_savings_mcm": 4.006047999999999,
+            "essential_gap": 0
+          },
+          {
+            "month": 3,
+            "zone": "MG Road",
+            "duration_days": 30,
+            "phase": "restriction review",
+            "potential_savings_mcm": 6.5,
+            "essential_gap": 1.4
+          },
+          {
+            "month": 4,
+            "zone": "MG Road",
+            "duration_days": 30,
+            "phase": "restriction review",
+            "potential_savings_mcm": 6.5,
+            "essential_gap": 0.1999999999999993
+          }
+        ],
+        "warning": null
+      },
+      "traffic": {
+        "roads": [
+          "MG Road"
+        ],
+        "diversion": "East",
+        "delay_minutes": [
+          24.0,
+          7.5
+        ],
+        "request": "Traffic review required before closure",
+        "emergency": "Simulated hospital, ambulance and police standby review only"
+      },
+      "simulate_response": {
+        "options": [
+          {
+            "window": "now",
+            "delay_min": 24.0,
+            "loss_m3": 252.0,
+            "score": 49.2,
+            "feasible": false
+          },
+          {
+            "window": "off peak",
+            "delay_min": 7.5,
+            "loss_m3": 1512.0,
+            "score": 158.70000000000002,
+            "feasible": false
+          }
+        ],
+        "reasons": [
+          "Escalate reserve or service deficit"
+        ],
+        "recommendation": "escalate",
+        "approval_allowed": false
+      }
+    },
+    "messages": [
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "incident_id": "d3ea2100-bedb-4428-9628-d29fd4a1ba51",
+        "source_agent": "water",
+        "target_agent": "civic-complaints",
+        "objective": "Prepare water response",
+        "input_refs": [],
+        "requested_action": "aquapulse",
+        "permitted_scope": "synthetic review only",
+        "status": "completed",
+        "tool_calls": [
+          "aquapulse"
+        ],
+        "result": {
+          "reason": "Aquapulse data for MG Road (Segment B \u2192 C, Central zone) indicates a suspected high severity loss of 70 lps and 252 m3, with isolation candidates V2 and V3. Proposed next step: Field inspection and repair review.",
+          "decision": "civic-complaints"
+        },
+        "evidence_refs": [
+          "aquapulse"
+        ],
+        "confidence": "scenario only",
+        "assumptions": [
+          "Synthetic",
+          "2026-12-22 07:08:44.593504+00:00",
+          "Demo-v1"
+        ],
+        "warnings": [],
+        "created_at": "2026-12-22T07:08:44.603221+00:00",
+        "completed_at": "2026-12-22T07:09:25.947738+00:00"
+      },
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "incident_id": "d3ea2100-bedb-4428-9628-d29fd4a1ba51",
+        "source_agent": "civic-complaints",
+        "target_agent": "distribution",
+        "objective": "Prepare water response",
+        "input_refs": [
+          "aquapulse"
+        ],
+        "requested_action": "correlate",
+        "permitted_scope": "synthetic review only",
+        "status": "completed",
+        "tool_calls": [
+          "correlate"
+        ],
+        "result": {
+          "reason": "Aquapulse data for MG Road (Segment B \u2192 C, Central zone) indicates a suspected high severity loss of 70 lps and 252 m3, with isolation candidates V2 and V3. Corroborating reports (3) support field inspection and repair review.",
+          "decision": "distribution"
+        },
+        "evidence_refs": [
+          "correlate"
+        ],
+        "confidence": "scenario only",
+        "assumptions": [
+          "Synthetic",
+          "2026-12-22 07:08:44.593504+00:00",
+          "Demo-v1"
+        ],
+        "warnings": [],
+        "created_at": "2026-12-22T07:09:25.962291+00:00",
+        "completed_at": "2026-12-22T07:09:33.003894+00:00"
+      },
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "incident_id": "d3ea2100-bedb-4428-9628-d29fd4a1ba51",
+        "source_agent": "distribution",
+        "target_agent": "reuse",
+        "objective": "Prepare water response",
+        "input_refs": [
+          "aquapulse",
+          "correlate"
+        ],
+        "requested_action": "distribution",
+        "permitted_scope": "synthetic review only",
+        "status": "completed",
+        "tool_calls": [
+          "distribution"
+        ],
+        "result": {
+          "reason": "Aquapulse and distribution data for MG Road (Segment B \u2192 C, Central zone) indicate a suspected high severity loss of 70 lps (252 m3) with isolation candidates V2 and V3, and 3 corroborating reports. Proposed next step: Dispatch trucks 3 and 4 along the East route with 10 m3 each (arrival in 30 minutes) to support the Central zone response.",
+          "decision": "reuse"
+        },
+        "evidence_refs": [
+          "distribution"
+        ],
+        "confidence": "scenario only",
+        "assumptions": [
+          "Synthetic",
+          "2026-12-22 07:08:44.593504+00:00",
+          "Demo-v1"
+        ],
+        "warnings": [],
+        "created_at": "2026-12-22T07:09:33.007853+00:00",
+        "completed_at": "2026-12-22T07:09:38.385747+00:00"
+      },
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "incident_id": "d3ea2100-bedb-4428-9628-d29fd4a1ba51",
+        "source_agent": "reuse",
+        "target_agent": "water",
+        "objective": "Prepare water response",
+        "input_refs": [
+          "aquapulse",
+          "correlate",
+          "distribution"
+        ],
+        "requested_action": "reuse",
+        "permitted_scope": "synthetic review only",
+        "status": "completed",
+        "tool_calls": [
+          "reuse"
+        ],
+        "result": {
+          "reason": "Aquapulse data for MG Road (Segment B \u2192 C, Central zone) indicates a suspected high severity loss of 70 lps and 252 m3, with isolation candidates V2 and V3, 3 corroborating reports, and scheduled truck distribution (Trucks 3 and 4 along East route with 10 m3 each). Reuse evaluation shows 10 m3 above baseline, eligible status, and 16 m3 rain capture. Proposed next step: Execute field inspection using isolation valves V2 and V3, deploy tanker support, and integrate local rain capture reserves for the MG Road water response.",
+          "decision": "water"
+        },
+        "evidence_refs": [
+          "reuse"
+        ],
+        "confidence": "scenario only",
+        "assumptions": [
+          "Synthetic",
+          "2026-12-22 07:08:44.593504+00:00",
+          "Demo-v1"
+        ],
+        "warnings": [],
+        "created_at": "2026-12-22T07:09:38.392718+00:00",
+        "completed_at": "2026-12-22T07:09:43.885970+00:00"
+      },
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "incident_id": "d3ea2100-bedb-4428-9628-d29fd4a1ba51",
+        "source_agent": "water",
+        "target_agent": "traffic",
+        "objective": "Prepare water response",
+        "input_refs": [
+          "aquapulse",
+          "correlate",
+          "distribution",
+          "reuse"
+        ],
+        "requested_action": "jalsankalp",
+        "permitted_scope": "synthetic review only",
+        "status": "completed",
+        "tool_calls": [
+          "jalsankalp",
+          "review_shortage"
+        ],
+        "result": {
+          "reason": "Jalsankalp and review_shortage evaluations for MG Road indicate restriction review phases with potential savings up to 6.5 MCM and essential gaps. Proposed next step: Prioritize permitted reuse, execute isolation valve checks (V2 and V3), and integrate tanker distribution alongside restriction reviews.",
+          "decision": "traffic"
+        },
+        "evidence_refs": [
+          "jalsankalp",
+          "review_shortage"
+        ],
+        "confidence": "scenario only",
+        "assumptions": [
+          "Synthetic",
+          "2026-12-22 07:08:44.593504+00:00",
+          "Demo-v1"
+        ],
+        "warnings": [],
+        "created_at": "2026-12-22T07:09:43.889492+00:00",
+        "completed_at": "2026-12-22T07:09:53.783947+00:00"
+      },
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "incident_id": "d3ea2100-bedb-4428-9628-d29fd4a1ba51",
+        "source_agent": "traffic",
+        "target_agent": "coordinator",
+        "objective": "Prepare water response",
+        "input_refs": [
+          "aquapulse",
+          "correlate",
+          "distribution",
+          "reuse",
+          "jalsankalp",
+          "review_shortage"
+        ],
+        "requested_action": "traffic",
+        "permitted_scope": "synthetic review only",
+        "status": "completed",
+        "tool_calls": [
+          "traffic"
+        ],
+        "result": {
+          "reason": "Traffic review for MG Road indicates delays (7.5 to 24 minutes), an East diversion route, and emergency standby for the simulated hospital. Proposed next step: Coordinate valve isolation (V2, V3) and tanker dispatch along the East route while accounting for traffic delays.",
+          "decision": "coordinator"
+        },
+        "evidence_refs": [
+          "traffic"
+        ],
+        "confidence": "scenario only",
+        "assumptions": [
+          "Synthetic",
+          "2026-12-22 07:08:44.593504+00:00",
+          "Demo-v1"
+        ],
+        "warnings": [],
+        "created_at": "2026-12-22T07:09:53.787167+00:00",
+        "completed_at": "2026-12-22T07:09:57.171658+00:00"
+      },
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "incident_id": "d3ea2100-bedb-4428-9628-d29fd4a1ba51",
+        "source_agent": "coordinator",
+        "target_agent": "officer",
+        "objective": "Prepare water response",
+        "input_refs": [
+          "aquapulse",
+          "correlate",
+          "distribution",
+          "reuse",
+          "jalsankalp",
+          "review_shortage",
+          "traffic"
+        ],
+        "requested_action": "simulate_response",
+        "permitted_scope": "synthetic review only",
+        "status": "completed",
+        "tool_calls": [
+          "simulate_response"
+        ],
+        "result": {
+          "reason": "Simulate response for MG Road indicates escalation due to reserve or service deficit, with high loss and unfeasible options. Proposed next step: Escalate the water response deficit for MG Road.",
+          "decision": "escalate"
+        },
+        "evidence_refs": [
+          "simulate_response"
+        ],
+        "confidence": "scenario only",
+        "assumptions": [
+          "Synthetic",
+          "2026-12-22 07:08:44.593504+00:00",
+          "Demo-v1"
+        ],
+        "warnings": [],
+        "created_at": "2026-12-22T07:09:57.175803+00:00",
+        "completed_at": "2026-12-22T07:12:02.476842+00:00"
+      }
+    ],
+    "allowed": 0,
+    "status": "completed",
+    "started_at": "2026-12-22 07:08:44",
+    "error": null,
+    "decision": null,
+    "note": null,
+    "decided_at": null
+  },
+  "activity": {
+    "events": [
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "agent": "coordinator",
+        "last_at": "2026-12-22 07:10:52",
+        "name": "simulate_response",
+        "arguments": "{\"area\": \"MG Road\"}",
+        "response": "{\"result\": {\"options\": [{\"window\": \"now\", \"delay_min\": 24.0, \"loss_m3\": 252.0, \"score\": 49.2, \"feasible\": false}, {\"window\": \"off peak\", \"delay_min\": 7.5, \"loss_m3\": 1512.0, \"score\": 158.70000000000002, \"feasible\": false}], \"reasons\": [\"Escalate reserve or service deficit\"], \"recommendation\": \"escalate\", \"approval_allowed\": false}}"
+      },
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "agent": "traffic",
+        "last_at": "2026-12-22 07:09:54",
+        "name": "traffic",
+        "arguments": "{\"area\": \"MG Road\"}",
+        "response": "{\"result\": {\"roads\": [\"MG Road\"], \"diversion\": \"East\", \"delay_minutes\": [24.0, 7.5], \"request\": \"Traffic review required before closure\", \"emergency\": \"Simulated hospital, ambulance and police standby review only\"}}"
+      },
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "agent": "water",
+        "last_at": "2026-12-22 07:09:48",
+        "name": "review_shortage",
+        "arguments": "{\"area\": \"MG Road\"}",
+        "response": "{\"result\": {\"options\": [{\"month\": 2, \"zone\": \"MG Road\", \"duration_days\": 30, \"phase\": \"restriction review\", \"potential_savings_mcm\": 4.006047999999999, \"essential_gap\": 0}, {\"month\": 3, \"zone\": \"MG Road\", \"duration_days\": 30, \"phase\": \"restriction review\", \"potential_savings_mcm\": 6.5, \"essential_gap\": 1.4}, {\"month\": 4, \"zone\": \"MG Road\", \"duration_days\": 30, \"phase\": \"restriction review\", \"potential_savings_mcm\": 6.5, \"essential_gap\": 0.1999999999999993}], \"warning\": null}}"
+      },
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "agent": "water",
+        "last_at": "2026-12-22 07:09:44",
+        "name": "jalsankalp",
+        "arguments": "{\"area\": \"MG Road\"}",
+        "response": "{\"result\": {\"policy\": \"Demo-v1\", \"effective\": \"2025-01-01\", \"project\": \"Demo Dam\", \"unit\": \"MCM\", \"reserve\": 10.0, \"pani_kapat\": [{\"month\": 2, \"zone\": \"MG Road\", \"duration_days\": 30, \"phase\": \"restriction review\", \"potential_savings_mcm\": 4.006047999999999, \"essential_gap\": 0}, {\"month\": 3, \"zone\": \"MG Road\", \"duration_days\": 30, \"phase\": \"restriction review\", \"potential_savings_mcm\": 6.5, \"essential_gap\": 1.4}, {\"month\": 4, \"zone\": \"MG Road\", \"duration_days\": 30, \"phase\": \"restriction review\", \"potential_savings_mcm\": 6.5, \"essential_gap\": 0.1999999999999993}], \"alternative\": \"Prioritize permitted reuse and leak repair\", \"range_mcm\": [0.0, 0.5], \"deficits\": {\"normal\": [0.0, 1.0060479999999998, 2.5, 0.0], \"delayed\": [0.0, 4.006047999999999, 7.9, 6.699999999999999], \"drought\": [0.0, 5.506048000000001, 9.5, 9.5], \"growth\": [2.0, 4.006048, 5.0, 2.0], \"unrepaired\": [0.0, 1.3628799999999988, 2.6814400000000003, 0.0]}}}"
+      },
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "agent": "reuse",
+        "last_at": "2026-12-22 07:09:39",
+        "name": "reuse",
+        "arguments": "{\"area\": \"MG Road\"}",
+        "response": "{\"result\": {\"industrial_mcm\": 0.5, \"eligible\": true, \"groundwater\": \"requires authority verification\", \"rain_capture_m3\": 16.0, \"recycling_pct\": null, \"above_baseline_m3\": 10.0}}"
+      },
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "agent": "distribution",
+        "last_at": "2026-12-22 07:09:33",
+        "name": "distribution",
+        "arguments": "{\"area\": \"MG Road\"}",
+        "response": "{\"result\": {\"zones\": [{\"zone\": \"Central\", \"trips\": [{\"truck\": 4, \"route\": \"East\", \"arrival_min\": 30.0, \"load_m3\": 10.0}, {\"truck\": 3, \"route\": \"East\", \"arrival_min\": 30.0, \"load_m3\": 10.0}], \"unserved_m3\": 0.0, \"notice\": \"Central: possible interruption over next 24 hours, subject to inspection\"}], \"unserved_m3\": 0.0}}"
+      },
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "agent": "civic-complaints",
+        "last_at": "2026-12-22 07:09:28",
+        "name": "correlate",
+        "arguments": "{\"area\": \"MG Road\"}",
+        "response": "{\"result\": {\"area\": \"MG Road\", \"reports\": 3, \"corroboration\": true, \"verified\": false}}"
+      },
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "agent": "water",
+        "last_at": "2026-12-22 07:09:20",
+        "name": "aquapulse",
+        "arguments": "{\"area\": \"MG Road\"}",
+        "response": "{\"result\": {\"candidates\": [{\"segment\": \"B \\u2192 C\", \"sensor\": \"S2\", \"zone\": \"Central\", \"road\": \"MG Road\", \"status\": \"suspected\", \"severity\": \"high\", \"confidence\": \"high\", \"evidence\": [\"steady\", 60, 2.0, 70.0], \"drop_bar\": 3.0, \"bar_per_min\": -0.05, \"imbalance_lps\": 70.0, \"loss_lps\": 70.0, \"loss_m3\": 252.0, \"range_m3\": [244.79999999999998, 259.2], \"isolation_candidates\": [\"V2\", \"V3\"], \"pressure\": \"Hold pending engineering review\", \"hospital\": true, \"population\": 1000}, {\"segment\": \"A \\u2192 B\", \"sensor\": \"S1\", \"zone\": \"North\", \"road\": \"Park Rd\", \"status\": \"normal\", \"severity\": \"unclassified\", \"confidence\": \"baseline\", \"evidence\": [\"steady\", 60, 5.0, 0], \"drop_bar\": 0.0, \"bar_per_min\": 0.0, \"imbalance_lps\": 0, \"loss_lps\": 0, \"loss_m3\": 0, \"range_m3\": null, \"isolation_candidates\": [], \"pressure\": \"Hold pending engineering review\", \"hospital\": false, \"population\": 1000}], \"loss_lps\": 70.0, \"warning\": false, \"next\": \"Field inspection and repair review\"}}"
+      }
+    ],
+    "fallbacks": [
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "agent": "coordinator",
+        "from_model": "gemini-3.8-flash",
+        "to_model": "gemini-3.5-flash-lite",
+        "status": 504,
+        "created_at": "2026-12-22 07:11:51"
+      },
+      {
+        "task_id": "bf39e8e7-f53e-447e-b045-b61ce7c4ec7f",
+        "agent": "water",
+        "from_model": "gemini-3.5-flash-lite",
+        "to_model": "gemini-3.5-flash-lite",
+        "status": 429,
+        "created_at": "2026-12-22 07:08:44"
+      }
+    ]
+  },
+  "review": {
+    "detail": "This plan is unavailable or has already been reviewed."
+  },
+  "status": 200
+}

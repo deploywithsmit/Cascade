@@ -27,6 +27,7 @@ export function KPICard({
       <InteractiveTag
         type={onClick ? 'button' : undefined}
         onClick={onClick}
+        aria-label={onClick ? [title, value, label].join(', ') : undefined}
         className="w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#11796E] rounded-xl"
       >
         <CardContent className="p-5">

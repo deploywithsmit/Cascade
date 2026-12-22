@@ -7,7 +7,7 @@ import { useCascade } from '@/context/useCascade'
 export function ReportComplaintPage() {
   const [searchParams] = useSearchParams()
   const initialCategory = searchParams.get('category') || ''
-  const { sessionSubmissionCount, rateLimitThreshold } = useCascade()
+  const { backendMode, sessionSubmissionCount, rateLimitThreshold } = useCascade()
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
@@ -27,8 +27,8 @@ export function ReportComplaintPage() {
         </div>
 
         <div className="text-xs text-gray-500 rounded-lg border border-gray-200 bg-white px-3 py-2">
-          Session Reports: <strong className="text-gray-900 tabular-nums">{sessionSubmissionCount}</strong> /{' '}
-          <span className="tabular-nums">{rateLimitThreshold}</span> limit
+          This session: <strong className="text-gray-900 tabular-nums">{sessionSubmissionCount}</strong> · Limit {' '}
+          <span className="tabular-nums">{rateLimitThreshold}</span> {backendMode === 'fastapi' ? 'per rolling hour' : 'limit'}
         </div>
       </div>
 
@@ -46,15 +46,15 @@ export function ReportComplaintPage() {
               </div>
               <ol className="space-y-2.5 text-xs text-gray-600 list-decimal list-inside leading-relaxed">
                 <li>
-                  <strong>Civic Agent</strong> checks if neighbors already reported the same issue
+                  <strong>Civic Agentic AI</strong> reviews existing reports when a plan is requested
                   and groups duplicates into one priority cluster.
                 </li>
                 <li>
-                  <strong>Water &amp; Traffic Agents</strong> analyze whether repair work affects
+                  <strong>Water Agentic AI &amp; Traffic Agentic AI</strong> analyze whether repair work affects
                   nearby road lanes.
                 </li>
                 <li>
-                  <strong>Coordinator Agent</strong> proposes the least disruptive window for city
+                  <strong>Coordinator Agentic AI</strong> proposes the least disruptive window for city
                   officials to approve.
                 </li>
               </ol>

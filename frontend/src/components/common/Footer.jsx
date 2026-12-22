@@ -1,7 +1,9 @@
+import { useCascade } from '@/context/useCascade'
 import { Link } from 'react-router-dom'
 import { CascadeLogo } from '@/components/common/CascadeLogo'
 
 export function Footer() {
+  const {backendMode} = useCascade()
   return (
     <footer className="border-t border-gray-200 bg-white">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -13,8 +15,7 @@ export function Footer() {
               Management, and Civic Complaints using multi-agent dependency analysis.
             </p>
             <p className="text-xs text-gray-500">
-              Simulated Demo Mode: Metrics and municipal records displayed in this prototype represent
-              structured demonstration data prepared for FastAPI &amp; Gemini API integration.
+              {backendMode === 'fastapi' ? 'Reports are saved on the civic service. OTP delivery is simulated and planning requires officer review.' : 'Demo mode uses simulated municipal records.'}
             </p>
           </div>
 
@@ -63,12 +64,12 @@ export function Footer() {
               </li>
               <li>
                 <Link to="/gov/agents" className="hover:text-[#11796E] transition-colors">
-                  AI Agent Monitor
+                  Agentic AI Monitor
                 </Link>
               </li>
               <li>
-                <Link to="/gov/costs" className="hover:text-[#11796E] transition-colors">
-                  AI Compute Cost Ledger
+                <Link to="/gov/water" className="hover:text-[#11796E] transition-colors">
+                  Water planning
                 </Link>
               </li>
             </ul>

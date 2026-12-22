@@ -1,3 +1,4 @@
+import {Command} from '@/pages/gov/Command'
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { CascadeProvider } from '@/context/CascadeContext'
@@ -5,7 +6,7 @@ import { DashboardLayout } from '@/layouts/DashboardLayout'
 import { PublicLayout } from '@/layouts/PublicLayout'
 import { AgentActivityPage } from '@/pages/gov/AgentActivityPage'
 import { ComplaintsClustersPage } from '@/pages/gov/ComplaintsClustersPage'
-import { CostLedgerPage } from '@/pages/gov/CostLedgerPage'
+import { WaterPage } from '@/pages/gov/WaterPage'
 import { DependencyMapPage } from '@/pages/gov/DependencyMapPage'
 import { GovAccessPage } from '@/pages/gov/GovAccessPage'
 import { OverviewDashboard } from '@/pages/gov/OverviewDashboard'
@@ -41,8 +42,8 @@ function NotFoundPage() {
 
 export default function App() {
   return (
-    <CascadeProvider>
-      <BrowserRouter>
+    <BrowserRouter>
+      <CascadeProvider>
         <Routes>
           {/* Public Citizen Portal (Screens 1 - 4 + Track) */}
           <Route element={<PublicLayout />}>
@@ -59,17 +60,18 @@ export default function App() {
           {/* Government Operations Control Room (Screens 6 - 11 + Settings) */}
           <Route path="/gov" element={<DashboardLayout />}>
             <Route index element={<Navigate to="/gov/overview" replace />} />
-            <Route path="overview" element={<OverviewDashboard />} />
+            <Route path="overview" element={<Command />} />
+            <Route path="operations" element={<OverviewDashboard />} />
             <Route path="dependencies" element={<DependencyMapPage />} />
             <Route path="complaints" element={<ComplaintsClustersPage />} />
             <Route path="agents" element={<AgentActivityPage />} />
-            <Route path="costs" element={<CostLedgerPage />} />
+            <Route path="water" element={<WaterPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
-      </BrowserRouter>
-    </CascadeProvider>
+      </CascadeProvider>
+    </BrowserRouter>
   )
 }

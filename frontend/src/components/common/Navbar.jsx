@@ -23,13 +23,13 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 border-b border-gray-200 bg-white border-t-4 border-t-[#183958]">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link to="/" className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#11796E] rounded-lg">
           <CascadeLogo showSubtitle />
         </Link>
 
-        <nav className="hidden md:flex items-center gap-6" aria-label="Public navigation">
+        <nav className="hidden lg:flex items-center gap-6" aria-label="Public navigation">
           <Link
             to="/"
             className={cn(
@@ -64,7 +64,7 @@ export function Navbar() {
           </Link>
         </nav>
 
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden lg:flex items-center gap-3">
           <Button variant="outline" size="sm" asChild>
             <Link to="/gov/access">
               <ShieldCheck className="h-4 w-4 text-[#11796E]" />
@@ -80,14 +80,14 @@ export function Navbar() {
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-          className="inline-flex md:hidden h-10 w-10 items-center justify-center rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer"
+          className="inline-flex lg:hidden h-10 w-10 items-center justify-center rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer"
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-gray-200 bg-white px-4 py-4 md:hidden">
+        <div className="border-t border-gray-200 bg-white px-4 py-4 lg:hidden">
           <div className="flex flex-col gap-2">
             <Link
               to="/"

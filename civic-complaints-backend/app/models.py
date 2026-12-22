@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Boolean, Column, DateTime, Integer, String, Text
+from sqlalchemy import LargeBinary, Boolean, Column, DateTime, Integer, String, Text
 
 from app.database import Base
 
@@ -42,3 +42,15 @@ class RateLog(Base):
     device_id = Column(String(120), nullable=False, index=True)
     ip = Column(String(64), nullable=False, index=True)
     timestamp = Column(DateTime, nullable=False, default=utcnow, index=True)
+
+
+class ComplaintState(Base):
+    __tablename__ = "complaint_state"
+    complaint_id = Column(Integer, primary_key=True)
+    status = Column(String(40), nullable=False)
+
+
+class Evidence(Base):
+    __tablename__ = "evidence"
+    id = Column(String(32), primary_key=True)
+    content = Column(LargeBinary, nullable=False)

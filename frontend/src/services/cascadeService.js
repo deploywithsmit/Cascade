@@ -1,15 +1,15 @@
 import { DEMO_OTP_CODE, DEMO_PASSCODE } from '@/data/mockData'
-import { API_CONFIG, apiClient } from './api'
+import { API_CONFIG, apiClient, submitReport } from './api'
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
- * Service layer structured cleanly for FastAPI + Gemini backend swap-in.
+ * Service layer structured cleanly for FastAPI + Cascade Agentic AI backend swap-in.
  */
 export const cascadeService = {
   async verifyGovernmentPasscode(passcode) {
     if (!API_CONFIG.useMockFallback) {
-      const { data } = await apiClient.post('/auth/gov-access', { passcode })
+      const data = await apiClient.post('/api/auth/gov-access', { passcode })
       return data
     }
     await wait(550)
@@ -25,8 +25,8 @@ export const cascadeService = {
 
   async sendOtp(phoneNumber) {
     if (!API_CONFIG.useMockFallback) {
-      const { data } = await apiClient.post('/public/otp/send', { phoneNumber })
-      return data
+      const data = await apiClient.post('/civic/otp/request', { phone: phoneNumber })
+      return { demoOtpHint: data.otp_code }
     }
     await wait(400)
     return {
@@ -36,23 +36,11 @@ export const cascadeService = {
     }
   },
 
-  async verifyOtp(phoneNumber, code) {
-    if (!API_CONFIG.useMockFallback) {
-      const { data } = await apiClient.post('/public/otp/verify', { phoneNumber, code })
-      return data
-    }
-    await wait(400)
-    if (code === DEMO_OTP_CODE) {
-      return { verified: true, message: 'Mobile number verified successfully.' }
-    }
-    throw new Error('Invalid 6-digit OTP code. Please check and try again.')
-  },
-
   async submitPublicComplaint(payload, { existingClusters, submissionCount, rateLimitThreshold }) {
     if (!API_CONFIG.useMockFallback) {
-      const { data } = await apiClient.post('/public/complaints', payload)
-      return data
+      return submitReport(payload)
     }
+    if (payload.otpCode && payload.otpCode !== DEMO_OTP_CODE) throw new Error('Invalid OTP code.')
     await wait(700)
 
     if (submissionCount >= rateLimitThreshold) {

@@ -1,0 +1,52 @@
+services:
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      DAM_AUTOMATION: ${DAM_AUTOMATION:-}
+      DAM_FEED_URL: ${DAM_FEED_URL:-}
+      DAM_FEED_TOKEN: ${DAM_FEED_TOKEN:-}
+      DAM_NAMES: ${DAM_NAMES:-}
+      DAM_NAME: ${DAM_NAME:-}
+      OFFICER_EMAIL: ${OFFICER_EMAIL:-}
+      GOOGLE_WEATHER_API_KEY: ${GOOGLE_WEATHER_API_KEY:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      TRAFFIC_EMAIL: ${TRAFFIC_EMAIL:-}
+      WATER_EMAIL: ${WATER_EMAIL:-}
+      CASCADE_PORT: ${CASCADE_PORT:-5173}
+      CASCADE_PUBLIC_URL: ${CASCADE_PUBLIC_URL:-}
+      CIVIC_URL: http://civic:8000
+      CASCADE_ACCOUNTS: ${CASCADE_ACCOUNTS:-}
+      GOV_PASSCODE: ${GOV_PASSCODE:-CASCADE-GOV-2026}
+      GOOGLE_MAPS_BROWSER_KEY: ${GOOGLE_MAPS_BROWSER_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-${GOOGLE_API_KEY:-}}
+    volumes:
+      - planner-data:/data
+
+  civic:
+    build:
+      context: .
+      target: civic
+    environment:
+      PLANNER_URL: http://api:8000
+    volumes:
+      - civic-data:/data
+
+  frontend:
+    build:
+      context: .
+      target: frontend
+    depends_on:
+      api:
+        condition: service_healthy
+      civic:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${CASCADE_PORT:-5173}:8080"
+
+volumes:
+  planner-data:
+  civic-data:

@@ -33,7 +33,8 @@ def db_session(tmp_path: Path):
 
 
 @pytest.fixture()
-def client(db_session):
+def client(db_session, monkeypatch):
+    monkeypatch.setattr("app.main.engine", db_session.get_bind())
     clear_otp_store()
 
     def override_get_db():
@@ -148,7 +149,9 @@ def test_rate_limiting_blocks_sixth_complaint_in_60_minutes(client: TestClient):
     assert blocked_ip.status_code == 429
 
 
-def test_duplicate_clustering_and_view_cluster_complaints(client: TestClient, db_session):
+def test_duplicate_clustering_and_view_cluster_complaints(
+    client: TestClient, db_session
+):
     r1 = client.post(
         "/complaints",
         json={
@@ -240,3 +243,59 @@ def test_seed_from_csv_files(db_session):
     assert db_session.query(Complaint).count() == 12
     assert db_session.query(Cluster).count() == 8
     assert db_session.query(RateLog).count() == 12
+
+
+def test_evidence_normalization_and_active_snapshot(client):
+    from io import BytesIO
+    from PIL import Image
+
+    payload = {
+        "area": "MG Road",
+        "category": "Water",
+        "description": "test report",
+        "device_id": "photo-device",
+    }
+    data = client.post("/complaints", json=payload).json()
+    cid = data["cluster"]["id"]
+    endpoint = f"/clusters/{cid}/active"
+    payload["area"] = "MG Road Junction, Sector 14"
+    assert (
+        client.post(
+            "/complaints/with-photo",
+            data=payload,
+            files={"photo": ("bad.jpg", b"bad", "image/jpeg")},
+        ).status_code
+        == 422
+    )
+    png = BytesIO()
+    Image.new("RGB", (2, 2)).save(png, "PNG")
+    response = client.post(
+        "/complaints/with-photo",
+        data=payload,
+        files={"photo": ("test.png", png.getvalue(), "image/png")},
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["is_duplicate_cluster"]
+    assert (
+        client.get(response.json()["complaint"]["photo_url"]).headers["content-type"]
+        == "image/jpeg"
+    )
+    assert client.get(endpoint).json() == {
+        "area": "MG Road",
+        "clusters": [{"category": "Water", "reports": 2}],
+    }
+    from app.routes.complaints import official
+
+    assert client.get("/complaints").status_code == 401
+    app.dependency_overrides[official] = lambda: None
+    rows = client.get("/complaints").json()
+    assert "photo_url" not in client.get("/complaints/1").json()
+    assert len(rows) == 2 and "phone" not in rows[0] and "ip" not in rows[0]
+    for report in rows:
+        assert (
+            client.patch(
+                f"/complaints/{report['id']}/status", json={"status": "Resolved"}
+            ).status_code
+            == 200
+        )
+    assert client.get(endpoint).status_code == 409

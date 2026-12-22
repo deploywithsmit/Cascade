@@ -26,7 +26,7 @@ export function DependencyGraph({
   const [selectedNode, setSelectedNode] = useState(null)
   const [selectedEdge, setSelectedEdge] = useState(null)
 
-  // Compute approved edge IDs from Coordinator Agent official decisions
+  // Compute approved edge IDs from Coordinator Agentic AI official decisions
   const approvedEdgeIds = useMemo(() => {
     const ids = new Set()
     recommendations.forEach((rec) => {
@@ -80,7 +80,7 @@ export function DependencyGraph({
         id: edge.id,
         source: edge.source,
         target: edge.target,
-        label: edge.label,
+        label: selectedEdge?.id === edge.id ? edge.label : undefined,
         type: 'smoothstep',
         animated: isCritical || isPredicted,
         data: {
@@ -112,7 +112,7 @@ export function DependencyGraph({
         },
       }
     })
-  }, [graphData, previewMitigated, approvedEdgeIds])
+  }, [graphData, previewMitigated, approvedEdgeIds, selectedEdge?.id])
 
   const [nodes, setNodes, onNodesChange] = useNodesState(computedNodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState(computedEdges)
@@ -135,7 +135,7 @@ export function DependencyGraph({
         nodeTypes={nodeTypes}
         fitView
         fitViewOptions={{ padding: 0.18 }}
-        minZoom={0.45}
+        minZoom={0.15}
         maxZoom={1.5}
         onNodeClick={(_, node) => {
           setSelectedEdge(null)

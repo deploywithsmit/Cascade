@@ -56,14 +56,16 @@ const SAMPLE_PREVIEW_STATES = {
 export function ComplaintResultPage() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { lastSubmissionResult, setSessionSubmissionCount } = useCascade()
+  const { backendMode, lastSubmissionResult, setSessionSubmissionCount } = useCascade()
   const [previewOverride, setPreviewOverride] = useState(null)
 
   const activeResult =
     previewOverride ||
     location.state?.result ||
     lastSubmissionResult ||
-    SAMPLE_PREVIEW_STATES.NEW_COMPLAINT
+    (backendMode === 'simulated' ? SAMPLE_PREVIEW_STATES.NEW_COMPLAINT : null)
+
+  if (!activeResult) return <Link to="/report">Submit a complaint to get a tracking ID</Link>
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
@@ -84,7 +86,7 @@ export function ComplaintResultPage() {
 
           <CardContent className="p-6 space-y-6">
             <p className="text-sm text-gray-600 leading-relaxed">
-              Thank you for helping keep your city resilient. The Civic Agent has created a new
+              Thank you for helping keep your city resilient. The Civic Agentic AI has created a new
               tracking record and queued it for cross-service dependency analysis.
             </p>
 
@@ -117,7 +119,7 @@ export function ComplaintResultPage() {
               {activeResult.payload?.phoneVerified && (
                 <div className="sm:col-span-2 flex items-center gap-1.5 text-xs font-medium text-[#11796E]">
                   <ShieldCheck className="h-4 w-4" />
-                  Mobile number verified via OTP for SMS status alerts.
+                  Mobile number verified via OTP.
                 </div>
               )}
             </div>
@@ -155,7 +157,7 @@ export function ComplaintResultPage() {
           <CardContent className="p-6 space-y-6">
             <p className="text-sm text-gray-600 leading-relaxed">
               Citizens nearby have already reported this problem. Rather than creating a fragmented
-              ticket, our Civic Agent linked your submission (
+              ticket, our Civic Agentic AI linked your submission (
               <span className="font-mono font-semibold text-gray-900">{activeResult.complaintId}</span>
               ) to the existing cluster to boost its dispatch priority.
             </p>
@@ -262,7 +264,7 @@ export function ComplaintResultPage() {
                 }}
               >
                 <RotateCcw className="h-4 w-4" />
-                Reset Demo Rate Limit
+                {backendMode === 'simulated' ? 'Reset Demo Rate Limit' : 'Return to Report'}
               </Button>
             </div>
           </CardContent>

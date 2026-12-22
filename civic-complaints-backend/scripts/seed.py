@@ -12,8 +12,8 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from app.database import Base, SessionLocal, engine
-from app.models import Cluster, Complaint, RateLog, utcnow
-from app.services.clustering import assign_to_cluster
+from app.models import Cluster, Complaint, RateLog, utcnow, Evidence, ComplaintState
+from app.services.clustering import assign_to_cluster, normalize_area
 
 DEFAULT_CSV_FILES = [
     PROJECT_ROOT / "data" / "traffic_complaints.csv",
@@ -44,6 +44,8 @@ def seed_from_csv_files(
     Returns (complaints_inserted, clusters_created_or_updated).
     """
     if clear_existing:
+        db.query(Evidence).delete()
+        db.query(ComplaintState).delete()
         db.query(Complaint).delete()
         db.query(Cluster).delete()
         db.query(RateLog).delete()
@@ -68,7 +70,7 @@ def seed_from_csv_files(
     inserted_count = 0
 
     for created_at, row in rows:
-        area = (row.get("area") or "").strip()
+        area = normalize_area(row.get("area") or "")
         category = (row.get("category") or "").strip()
         description = (row.get("description") or "").strip()
         device_id = (row.get("device_id") or "").strip()

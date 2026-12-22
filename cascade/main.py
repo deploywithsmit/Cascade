@@ -1,17 +1,45 @@
+import asyncio
+import hashlib
+import logging
 import os
+import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
+from time import monotonic
+from typing import Annotated, Literal
 from uuid import UUID
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from google import genai
 from google.genai import types
+from pydantic import Field
 
+from . import dam_cycle, twin
 from .agents import AgentError, plan
+from .bridge import ClusterPlan, snapshot
+from .controls import (
+    accounts,
+    authenticate,
+    expire,
+    mount_controls,
+    paused,
+    provider_result,
+    throttle,
+)
 from .ledger import Ledger
-from .planning import Plan, PlanRequest
+from .operations import mount
+from .planning import Plan, PlanRequest, Record
 from .simulation_api import router as simulation_router
+
+
+class Login(Record):
+    passcode: str = Field(max_length=256)
+
+
+class Review(Record):
+    decision: Literal["approve", "reject"]
+    note: str = Field(default="", max_length=2000)
 
 
 class CompletedPlan(Plan):
@@ -33,11 +61,38 @@ def create_app(
             app.state.gemini = genai.Client(
                 api_key=key,
                 vertexai=False,
-                http_options=types.HttpOptions(timeout=60_000),
+                http_options=types.HttpOptions(
+                    timeout=60_000, retry_options={"attempts": 1}
+                ),
             )
+        app.state.users = accounts()
+
+        async def sweep():
+            while True:
+                await asyncio.sleep(5)
+                try:
+                    await asyncio.to_thread(twin.tick, app.state.ledger)
+                    await asyncio.to_thread(expire, app.state.ledger)
+                except (sqlite3.Error, ValueError):
+                    logging.getLogger(__name__).warning(
+                        "Monitor cycle failed, retrying on next interval"
+                    )
+
+        expire(app.state.ledger)
+        twin.tick(app.state.ledger)
+        with app.state.ledger.connect() as db:
+            db.executescript(dam_cycle.SCHEMA)
+        reservoir_timer = asyncio.create_task(
+            dam_cycle.worker(app, external=db_path is None)
+        )
+        timer = asyncio.create_task(sweep())
         try:
             yield
         finally:
+            reservoir_timer.cancel()
+            await asyncio.gather(reservoir_timer, return_exceptions=True)
+            timer.cancel()
+            await asyncio.gather(timer, return_exceptions=True)
             if client is None and app.state.gemini is not None:
                 app.state.gemini.close()
 
@@ -45,39 +100,118 @@ def create_app(
 
     app.include_router(simulation_router)
 
+    sessions = {}
+
+    @app.post("/auth/gov-access")
+    def login(request: Login):
+        return authenticate(
+            app.state.ledger, app.state.users, sessions, request.passcode, monotonic()
+        )
+
+    def official(authorization: str = Header(default="")):
+        session = sessions.get(authorization[7:])
+        if (
+            not authorization.startswith("Bearer ")
+            or not session
+            or session[0] <= monotonic()
+        ):
+            raise HTTPException(401, "Sign in again to review plans.")
+        return {"user": session[1], "role": session[2]}
+
+    write, review = mount_controls(app, official)
+    twin.mount(app, official, write, review)
+    dam_cycle.mount(app, official, review)
+    mount(app, official, write)
+
+    @app.get("/maps/config", dependencies=[Depends(official)])
+    def maps_config():
+        return {"browserKey": os.getenv("GOOGLE_MAPS_BROWSER_KEY", "").strip()}
+
+    @app.get("/auth/session")
+    def session_status(user: Annotated[dict, Depends(official)]):
+        return {"authenticated": True, **user}
+
+    @app.get("/clusters/{cluster_id}/plan")
+    def public_plan(cluster_id: int):
+        return app.state.ledger.public_plan(cluster_id)
+
+    @app.get("/tasks", dependencies=[Depends(official)])
+    def list_tasks(limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0)):
+        return app.state.ledger.tasks(limit=limit, offset=offset)
+
+    @app.post("/tasks/{task_id}/decision", dependencies=[Depends(official)])
+    def decide(task_id: UUID, request: Review, user: Annotated[dict, Depends(review)]):
+        ledger = app.state.ledger
+        expire(ledger)
+        if not ledger.decide(
+            str(task_id),
+            request.decision,
+            request.note,
+            user["user"],
+        ):
+            raise HTTPException(
+                409, "This plan is unavailable or has already been reviewed."
+            )
+        return ledger.task(str(task_id))
+
     @app.get("/health")
     def health():
         return {"status": "ok", "gemini_configured": app.state.gemini is not None}
 
     @app.post("/plan")
-    def generate_plan(request: PlanRequest) -> CompletedPlan:
+    def generate_plan(
+        request: PlanRequest | ClusterPlan,
+        user: Annotated[dict, Depends(write)],
+        idempotency_key: Annotated[UUID | None, Header()] = None,
+    ) -> CompletedPlan:
         """Get three service proposals and a coordinated schedule for one area."""
         if app.state.gemini is None:
             raise HTTPException(503, "Set GEMINI_API_KEY and restart Cascade.")
         ledger: Ledger = app.state.ledger
-        task_id = ledger.start()
+        throttle(ledger, "plan:" + user["user"], 12)
+        fingerprint = hashlib.sha256(request.model_dump_json().encode()).hexdigest()
+        cluster_id = None
+        if isinstance(request, ClusterPlan):
+            cluster_id = request.cluster_id
+            request = snapshot(request)
+        key = user["user"] + "/" + str(idempotency_key) if idempotency_key else None
+        task_id, prior = ledger.claim(request, cluster_id, key, fingerprint)
+        if prior:
+            old = ledger.task(task_id)
+            if prior != fingerprint or old["status"] != "completed":
+                raise HTTPException(409, "Key already used or task incomplete")
+            return CompletedPlan(task_id=task_id, **old["result"])
+        if paused(ledger):
+            ledger.finish(task_id, error="Provider paused")
+            raise HTTPException(503, "Provider paused after repeated failures")
         try:
             result = plan(app.state.gemini.models, ledger, task_id, request)
         except AgentError as exc:
+            if ledger.task(task_id)["status"] == "cancelled":
+                raise HTTPException(409, "Cancelled") from exc
+            provider_result(ledger, False)
             ledger.finish(task_id, error=str(exc))
             raise HTTPException(502, {"task_id": task_id, "error": str(exc)}) from exc
         except Exception:
             ledger.finish(task_id, error="Internal planning error.")
             raise
+        provider_result(ledger, True)
         ledger.finish(task_id, result=result)
+        if ledger.task(task_id)["status"] != "completed":
+            raise HTTPException(409, "Cancelled")
         return CompletedPlan(task_id=task_id, **result.model_dump())
 
-    @app.get("/tasks/{task_id}")
+    @app.get("/tasks/{task_id}", dependencies=[Depends(official)])
     def get_task(task_id: UUID):
         task = app.state.ledger.task(str(task_id))
-        if task is None:
+        if not task:
             raise HTTPException(404, "Task not found.")
         return task
 
-    @app.get("/cost-ledger")
-    def costs(task_id: UUID | None = None):
-        """Summarize estimated spend in USD, optionally for a single task."""
-        return app.state.ledger.summary(str(task_id) if task_id else None)
+    @app.get("/activity", dependencies=[Depends(official)])
+    def activity(task_id: UUID | None = None):
+
+        return app.state.ledger.activity(str(task_id) if task_id else None)
 
     return app
 

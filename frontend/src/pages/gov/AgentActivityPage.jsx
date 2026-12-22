@@ -6,27 +6,26 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useCascade } from '@/context/useCascade'
 
 export function AgentActivityPage() {
-  const { agents, agentTimeline, runAgentDiagnostic } = useCascade()
+  const { backendMode, syncing, agents, agentTimeline, runAgentDiagnostic } = useCascade()
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4">
         <div>
           <h2 className="text-base sm:text-lg font-bold text-gray-900">
-            Multi-Agent Coordination Monitor
+            Cascade Agentic AI
           </h2>
           <p className="text-xs text-gray-500 mt-0.5">
-            Real-time status, execution telemetry, and activity logs for CASCADE&apos;s four Gemini
-            agents.
+            Review each specialist’s status, tool calls and activity.
           </p>
         </div>
         <div className="flex items-center gap-2 text-xs font-medium text-[#11796E] bg-[#E8F5F2] px-3 py-1.5 rounded-lg">
           <Bot className="h-4 w-4" />
-          <span>4 Specialized Agents Active</span>
+          <span>{syncing ? 'Synchronizing…' : agents.length+' AI specialists'}</span>
         </div>
       </div>
 
-      <DemoNoticeBanner text="Simulated Agent Telemetry: Agent execution logs and Gemini latency metrics reflect demonstration state until connected to the live FastAPI worker queue." />
+      <DemoNoticeBanner text={backendMode === 'fastapi' ? 'Sync reads the latest task and tool logs. Start a new planning run from Cluster Details.' : 'Demo Agentic AI activity'} />
 
       {/* Four Agent Cards */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -44,7 +43,7 @@ export function AgentActivityPage() {
         <CardHeader className="border-b border-gray-100">
           <CardTitle className="flex items-center gap-2">
             <Clock className="h-4 w-4 text-[#11796E]" />
-            Recent Cross-Agent Activity Timeline
+            Recent Agentic AI activity
           </CardTitle>
           <CardDescription>
             Chronological sequence of detections, escalations, and coordinated proposals

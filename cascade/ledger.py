@@ -3,29 +3,39 @@
 import json
 import sqlite3
 from contextlib import closing, contextmanager
-from datetime import UTC, date, datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
 from google.genai import types
 
+from .controls import SCHEMA
 from .planning import Plan
+from .simulation import find_best_window, simulate_impact
 
-FLASH = "gemini-2.5-flash"
-PRO = "gemini-2.5-pro"
-# Google redirects these aliases. Rates are integer billionths of a USD per token.
-# https://ai.google.dev/gemini-api/docs/deprecations
-# https://ai.google.dev/gemini-api/docs/pricing
-REPLACEMENTS = {FLASH: "gemini-3.5-flash-lite", PRO: "gemini-3.8-flash"}
+FLASH = "gemini-3.5-flash-lite"
+PRO = "gemini-3.8-flash"
 
 
-def rates(model: str, today: date) -> tuple[int, int, int]:
-    """Uncached input, cached input and output for standard text generation."""
-    if model == "gemini-3.5-flash-lite":
-        return 300, 30, 2500
-    if model == "gemini-3.8-flash":
-        return (750, 75, 3750) if today < date(2027, 1, 1) else (1500, 150, 7500)
-    raise ValueError("Missing model price")
+def project_action(plan: Plan):
+    """Estimate one disruption separately from multi-service harm points."""
+    for action in ("repair", "reroute", "field_visit"):
+        step = next((s for s in plan.combined_plan if s.action == action), None)
+        if not step:
+            continue
+        # The example city runs on India Standard Time.
+        time = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%H:%M")
+        baseline = simulate_impact(action, plan.area, time)
+        proposed = (
+            find_best_window(action, plan.area).best_window
+            if step.window == "next_off_peak"
+            else baseline
+        )
+        return {
+            "action": action,
+            "baseline": baseline.model_dump(),
+            "scheduled": proposed.model_dump(),
+        }
 
 
 class Ledger:
@@ -38,12 +48,38 @@ class Ledger:
                     id TEXT PRIMARY KEY, started_at TEXT DEFAULT CURRENT_TIMESTAMP,
                     finished_at TEXT, status TEXT NOT NULL, result TEXT, error TEXT
                 );
+                CREATE TABLE IF NOT EXISTS dam_tasks(task_id TEXT PRIMARY KEY REFERENCES tasks(id), cycle TEXT);
+                CREATE TABLE IF NOT EXISTS water_runs (
+                    task_id TEXT PRIMARY KEY REFERENCES tasks(id), event TEXT UNIQUE, payload TEXT, evidence TEXT, messages TEXT, allowed INTEGER DEFAULT 0
+                );
+                CREATE TABLE IF NOT EXISTS incidents (
+                    segment TEXT PRIMARY KEY, incident TEXT, opened TEXT, updated TEXT, state TEXT, task_id TEXT REFERENCES tasks(id)
+                );
+                CREATE TABLE IF NOT EXISTS task_stage (
+                    task_id TEXT PRIMARY KEY REFERENCES tasks(id), agent TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS decisions (
+                    task_id TEXT PRIMARY KEY REFERENCES tasks(id), decision TEXT NOT NULL,
+                    note TEXT NOT NULL, decided_at TEXT DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE TABLE IF NOT EXISTS reviewers (
+                    task_id TEXT PRIMARY KEY REFERENCES decisions(task_id), officer_session TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS snapshots (
+                    task_id TEXT PRIMARY KEY REFERENCES tasks(id), cluster_id INTEGER,
+                    snapshot TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS projections (
+                    task_id TEXT PRIMARY KEY REFERENCES tasks(id), projection TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS fallbacks (
+                    task_id TEXT REFERENCES tasks(id), agent TEXT, from_model TEXT,
+                    to_model TEXT, status INTEGER, created_at TEXT DEFAULT CURRENT_TIMESTAMP
+                );
                 CREATE TABLE IF NOT EXISTS calls (
                     id INTEGER PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id),
                     created_at TEXT DEFAULT CURRENT_TIMESTAMP, agent TEXT NOT NULL,
-                    requested_model TEXT NOT NULL, returned_model TEXT, priced_model TEXT,
-                    input_tokens INTEGER, cached_tokens INTEGER, output_tokens INTEGER,
-                    cost_nanos INTEGER
+                    requested_model TEXT NOT NULL, returned_model TEXT
                 );
                 CREATE INDEX IF NOT EXISTS calls_task ON calls(task_id, agent);
                 CREATE TABLE IF NOT EXISTS tools (
@@ -53,6 +89,11 @@ class Ledger:
                 );
             """)
 
+            db.executescript(SCHEMA)
+            from .twin import SCHEMA as demo_schema
+
+            db.executescript(demo_schema)
+
     @contextmanager
     def connect(self):
         with closing(sqlite3.connect(self.path, timeout=10)) as db:
@@ -61,21 +102,110 @@ class Ledger:
             with db:
                 yield db
 
-    def start(self) -> str:
-        task_id = str(uuid4())
+    def claim(self, snapshot, cluster_id, key, fingerprint):
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if key:
+                row = db.execute(
+                    "SELECT * FROM request_keys WHERE key=?", (key,)
+                ).fetchone()
+                if row:
+                    return row["task_id"], row["payload"]
+            task = str(uuid4())
+            db.execute("INSERT INTO tasks(id,status) VALUES(?,'running')", (task,))
+            db.execute(
+                "INSERT INTO snapshots VALUES(?,?,?)",
+                (task, cluster_id, snapshot.model_dump_json()),
+            )
+            if key:
+                db.execute(
+                    "INSERT INTO request_keys VALUES(?,?,?)", (key, fingerprint, task)
+                )
+            return task, None
+
+    def stage(self, task_id, agent):
         with self.connect() as db:
             db.execute(
-                "INSERT INTO tasks (id, status) VALUES (?, 'running')", (task_id,)
+                "INSERT OR REPLACE INTO task_stage VALUES (?,?)", (task_id, agent)
             )
-        return task_id
+
+    def downgrade(self, task_id, agent, requested, fallback, status):
+        with self.connect() as db:
+            db.execute(
+                "INSERT INTO fallbacks(task_id, agent, from_model, to_model, status) VALUES(?,?,?,?,?)",
+                (task_id, agent, requested, fallback, status),
+            )
+
+    def decide(self, task_id, decision, note, actor):
+        with self.connect() as db:
+            changed = (
+                db.execute(
+                    """INSERT OR IGNORE INTO decisions(task_id, decision, note)
+              SELECT id, ?, ? FROM tasks WHERE id=? AND status='completed' AND id NOT IN (SELECT task_id FROM dam_tasks) AND id NOT IN (SELECT id FROM exercises) AND id NOT IN (SELECT task_id FROM interventions) AND id NOT IN (SELECT task_id FROM water_runs WHERE (allowed=0 OR datetime(json_extract(payload,'$.observed_at'))<datetime('now','-1 hour')) AND ?='approve')""",
+                    (decision, note, task_id, decision),
+                ).rowcount
+                == 1
+            )
+
+            if changed:
+                db.execute("INSERT INTO reviewers VALUES(?,?)", (task_id, actor))
+            return changed
+
+    def public_plan(self, cluster_id):
+        with self.connect() as db:
+            row = db.execute(
+                """SELECT t.result FROM tasks t
+                JOIN snapshots s ON t.id=s.task_id JOIN decisions d ON t.id=d.task_id
+                WHERE t.status='completed' AND s.cluster_id=? AND d.decision='approve' ORDER BY d.rowid DESC LIMIT 1""",
+                (cluster_id,),
+            ).fetchone()
+        if row:
+            plan = json.loads(row["result"])
+            return {
+                "combined_plan": plan["combined_plan"],
+                "explanation": plan["explanation"],
+            }
+        return None
+
+    def tasks(self, task_id=None, limit=100, offset=0):
+        sql = """SELECT t.*, coalesce(i.action,d.decision) decision, d.note, d.decided_at, s.cluster_id, s.snapshot, p.projection, stage.agent AS last_agent
+                 FROM tasks t LEFT JOIN interventions i ON i.task_id=t.id LEFT JOIN task_stage stage ON stage.task_id=t.id LEFT JOIN decisions d ON t.id=d.task_id
+                 LEFT JOIN projections p ON t.id=p.task_id LEFT JOIN snapshots s ON t.id=s.task_id"""
+        params = []
+        if task_id:
+            sql += " WHERE t.id=?"
+            params.append(task_id)
+        else:
+            sql += " WHERE t.id NOT IN (SELECT task_id FROM dam_tasks) AND t.id NOT IN (SELECT task_id FROM water_runs) AND t.id NOT IN (SELECT id FROM exercises)"
+        with self.connect() as db:
+            rows = db.execute(
+                sql + " ORDER BY t.rowid DESC LIMIT ? OFFSET ?",
+                [*params, limit, offset],
+            ).fetchall()
+        return [
+            {
+                **row,
+                "result": json.loads(row["result"] or "null"),
+                "snapshot": json.loads(row["snapshot"] or "null"),
+                "projection": json.loads(row["projection"] or "null"),
+            }
+            for row in rows
+        ]
 
     def finish(
         self, task_id: str, *, result: Plan | None = None, error: str | None = None
     ):
         with self.connect() as db:
+            if result:
+                projection = project_action(result)
+                if projection:
+                    db.execute(
+                        "INSERT INTO projections VALUES (?,?)",
+                        (task_id, json.dumps(projection)),
+                    )
             db.execute(
                 """UPDATE tasks SET status=?, result=?, error=?, finished_at=CURRENT_TIMESTAMP
-                   WHERE id=?""",
+                   WHERE id=? AND status='running'""",
                 (
                     "completed" if result else "failed",
                     result.model_dump_json() if result else None,
@@ -85,11 +215,7 @@ class Ledger:
             )
 
     def task(self, task_id: str) -> dict | None:
-        with self.connect() as db:
-            row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
-        if row is None:
-            return None
-        return {**row, "result": json.loads(row["result"]) if row["result"] else None}
+        return next(iter(self.tasks(task_id)), None)
 
     def record_call(
         self,
@@ -98,40 +224,31 @@ class Ledger:
         model: str,
         response: types.GenerateContentResponse,
     ) -> int:
-        usage = response.usage_metadata
-        version = response.model_version
-        actual = (version or model).removeprefix("models/")
-        priced = REPLACEMENTS.get(actual)
-        if not priced:
-            priced = next(
-                (
-                    v
-                    for v in REPLACEMENTS.values()
-                    if actual == v or actual.startswith(v + "-00")
-                ),
-                None,
-            )
-        inputs = cached = outputs = cost = None
-        if usage and usage.prompt_token_count is not None:
-            inputs = usage.prompt_token_count + (usage.tool_use_prompt_token_count or 0)
-            cached = min(inputs, usage.cached_content_token_count or 0)
-            outputs = (usage.candidates_token_count or 0) + (
-                usage.thoughts_token_count or 0
-            )
-            if priced:
-                normal, discounted, generated = rates(priced, datetime.now(UTC).date())
-                cost = (
-                    (inputs - cached) * normal
-                    + cached * discounted
-                    + outputs * generated
-                )
         with self.connect() as db:
             return db.execute(
-                """INSERT INTO calls (task_id, agent, requested_model, returned_model,
-                   priced_model, input_tokens, cached_tokens, output_tokens, cost_nanos)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (task_id, agent, model, version, priced, inputs, cached, outputs, cost),
+                "INSERT INTO calls(task_id,agent,requested_model,returned_model) VALUES(?,?,?,?)",
+                (task_id, agent, model, response.model_version),
             ).lastrowid
+
+    def activity(self, task=None):
+        with self.connect() as db:
+            return {
+                "events": [
+                    dict(r)
+                    for r in db.execute(
+                        """SELECT c.task_id,c.agent,c.requested_model,t.created_at last_at,t.name,t.arguments,t.response
+             FROM tools t JOIN calls c ON c.id=t.call_id WHERE ? IS NULL OR c.task_id=? ORDER BY t.id DESC LIMIT 500""",
+                        (task, task),
+                    )
+                ],
+                "fallbacks": [
+                    dict(r)
+                    for r in db.execute(
+                        "SELECT * FROM fallbacks WHERE ? IS NULL OR task_id=? ORDER BY rowid DESC LIMIT 100",
+                        (task, task),
+                    )
+                ],
+            }
 
     def tool(self, call_id: int, name: str, args: dict, response: dict):
         with self.connect() as db:
@@ -139,37 +256,3 @@ class Ledger:
                 "INSERT INTO tools (call_id, name, arguments, response) VALUES (?, ?, ?, ?)",
                 (call_id, name, json.dumps(args), json.dumps(response)),
             )
-
-    def summary(self, task_id: str | None = None) -> dict:
-        query = """
-            SELECT task_id, agent, requested_model, returned_model, priced_model,
-                   COUNT(*) AS calls, COUNT(*) - COUNT(cost_nanos) AS unpriced_calls,
-                   SUM(input_tokens) AS input_tokens, SUM(cached_tokens) AS cached_tokens,
-                   SUM(output_tokens) AS output_tokens, COALESCE(SUM(cost_nanos),0) AS nanos
-            FROM calls
-        """
-        if task_id:
-            query += " WHERE task_id=?"
-        query += (
-            " GROUP BY task_id, agent, requested_model, returned_model, priced_model"
-        )
-        with self.connect() as db:
-            rows = db.execute(query, (task_id,) if task_id else ()).fetchall()
-
-        agents, tasks, breakdown = {}, {}, []
-        total = unpriced = 0
-        for row in rows:
-            item = dict(row)
-            nanos = item.pop("nanos")
-            total += nanos
-            unpriced += item["unpriced_calls"]
-            for group, key in ((agents, row["agent"]), (tasks, row["task_id"])):
-                group[key] = group.get(key, 0) + nanos
-            breakdown.append({**item, "estimated_usd": nanos / 1e9})
-        return {
-            "total_estimated_usd": total / 1e9,
-            "unpriced_calls": unpriced,
-            "by_agent_usd": {k: v / 1e9 for k, v in agents.items()},
-            "by_task_usd": {k: v / 1e9 for k, v in tasks.items()},
-            "breakdown": breakdown,
-        }

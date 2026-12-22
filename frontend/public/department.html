@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><meta name="referrer" content="no-referrer" />
+  <title>Cascade department task</title>
+  <style>
+    body {
+      font: 16px/1.6 system-ui;
+      background: #f2f7f7;
+      color: #193747;
+      margin: 0;
+    }
+    main {
+      max-width: 560px;
+      margin: 6vh auto;
+      padding: 28px;
+      background: white;
+      border-radius: 18px;
+    }
+    b {
+      color: #08766c;
+    }
+    h1 {
+      font-size: 23px;
+    }
+    button,
+    textarea {
+      box-sizing: border-box;
+      font: inherit;
+      width: 100%;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    button {
+      background: #08766c;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.55;
+    }
+    textarea {
+      border: 1px solid #adc5ca;
+    }
+  body{background:#f4f7f6;color:#162722;font-family:Inter,system-ui,sans-serif;padding:clamp(10px,4vw,48px)}main{margin:0 auto;border:1px solid #dee7e4;border-radius:14px;box-shadow:0 6px 28px #19342d08;padding:clamp(18px,4vw,36px)}h1{letter-spacing:-.035em;font-weight:600}button{background:linear-gradient(#40877d,#21635c);border-radius:24px;font-weight:600}input,textarea{border:1px solid #cedbd7;border-radius:9px}summary{cursor:pointer;color:#156459} </style>
+  <main>
+    <b>CASCADE · SIMULATION</b>
+    <h1 id="heading">Department task</h1>
+    <ol id="steps"></ol>
+    <p id="status" role="status">Loading assignment…</p>
+    <label hidden id="report"
+      >Completion report<textarea
+        id="summary"
+        rows="4"
+        maxlength="1500"
+        placeholder="Describe the work completed and any remaining issues"
+      ></textarea>
+    </label>
+    <button hidden id="submit"></button>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id)
+    const button = el('submit'),
+      token = location.hash.slice(1)
+    let timer,
+      busy = false
+    async function update(action = 'view') {
+      if (busy) return
+      busy = true
+      clearTimeout(timer)
+      button.disabled = true
+      try {
+        const r = await fetch('/api/department-task', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, action, summary: el('summary').value }),
+        })
+        const data = await r.json()
+        if (!r.ok)
+          throw new Error(
+            typeof data.detail === 'string' ? data.detail : 'Invalid task link',
+          )
+        el('heading').textContent = data.title
+        el('steps').replaceChildren(
+          ...data.steps.map((text) => {
+            const li = document.createElement('li')
+            li.textContent = text
+            return li
+          }),
+        )
+        const waiting = data.next === 'completed' && !data.ready
+        el('report').hidden = data.next !== 'completed'
+        button.hidden = !data.next
+        button.textContent =
+          {
+            accepted: 'Accept task',
+            started: 'Work started',
+            completed: 'Mark completed and submit report',
+          }[data.next] || ''
+        button.onclick = () => update(data.next)
+        button.disabled = waiting
+        el('status').textContent = waiting
+          ? 'Work in progress. Waiting for your map steps to finish. Both teams must start their tasks.'
+          : {
+              accepted: 'Please acknowledge this assignment.',
+              started: 'Accepted. Confirm when work starts.',
+              completed:
+                'Map steps complete. Submit your report for verification.',
+            }[data.next] || 'Report submitted. You may close this page.'
+        if (waiting) timer = setTimeout(() => update(), 2500)
+      } catch (e) {
+        el('status').textContent = e.message
+        button.disabled = false
+      } finally {
+        busy = false
+      }
+    }
+    update()
+  </script>
+</html>

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import { API_CONFIG } from '@/services/api'
+import { LiveProvider } from './LiveProvider'
 import { CascadeContext } from '@/context/useCascade'
 import {
-  COST_LEDGER_DATA,
   DEPENDENCY_GRAPH_DATA,
   INITIAL_AGENTS,
   INITIAL_AGENT_TIMELINE,
@@ -23,6 +24,10 @@ function loadPersistedState() {
 }
 
 export function CascadeProvider({ children }) {
+  return API_CONFIG.useMockFallback ? <DemoProvider>{children}</DemoProvider> : <LiveProvider>{children}</LiveProvider>
+}
+
+function DemoProvider({ children }) {
   const initialSaved = useMemo(() => loadPersistedState(), [])
 
   const [isGovAuthenticated, setIsGovAuthenticated] = useState(
@@ -46,7 +51,6 @@ export function CascadeProvider({ children }) {
   const [notifications, setNotifications] = useState(
     () => initialSaved?.notifications || INITIAL_NOTIFICATIONS
   )
-  const [costData, setCostData] = useState(COST_LEDGER_DATA)
 
   // Public submission session state (supports rate-limit simulation + last submission result)
   const [sessionSubmissionCount, setSessionSubmissionCount] = useState(
@@ -101,7 +105,7 @@ export function CascadeProvider({ children }) {
 
   // Settings / Backend readiness flags
   const [backendMode, setBackendMode] = useState('simulated') // 'simulated' | 'fastapi'
-  const [apiEndpoint, setApiEndpoint] = useState('http://localhost:8000/api/v1')
+  const [apiEndpoint, setApiEndpoint] = useState(API_CONFIG.baseURL)
   const [globalSearchQuery, setGlobalSearchQuery] = useState('')
 
   const loginGov = () => {
@@ -137,7 +141,7 @@ export function CascadeProvider({ children }) {
         clusterId: targetClusterId,
         phoneVerified: Boolean(payload.phoneVerified),
         photoUrl: payload.photoPreviewUrl || null,
-        triageNote: `Civic Agent linked this report to existing cluster ${targetClusterId}.`,
+        triageNote: `Civic Agentic AI linked this report to existing cluster ${targetClusterId}.`,
       }
       setComplaints((prev) => [newComplaint, ...prev])
       setClusters((prev) =>
@@ -175,7 +179,7 @@ export function CascadeProvider({ children }) {
         clusterId: result.clusterId,
         phoneVerified: Boolean(payload.phoneVerified),
         photoUrl: payload.photoPreviewUrl || null,
-        triageNote: 'Logged via Public Citizen Portal; queued for Civic Agent dependency scan.',
+        triageNote: 'Logged via Public Citizen Portal; queued for Civic Agentic AI dependency scan.',
       }
       const newCluster = {
         id: result.clusterId,
@@ -256,7 +260,7 @@ export function CascadeProvider({ children }) {
         {
           id: `tl-${Date.now()}`,
           time: 'Just now',
-          agent: 'Coordinator Agent',
+          agent: 'Coordinator Agentic AI',
           event: `Official APPROVED plan ${targetRec.id}: "${targetRec.recommendedAction}"`,
           severity: 'Normal Dependency',
         },
@@ -279,7 +283,7 @@ export function CascadeProvider({ children }) {
         {
           id: `tl-${Date.now()}`,
           time: 'Just now',
-          agent: 'Coordinator Agent',
+          agent: 'Coordinator Agentic AI',
           event: `Official REJECTED plan ${targetRec.id}. Re-evaluating alternate schedules.`,
           severity: 'Predicted Risk',
         },
@@ -330,7 +334,6 @@ export function CascadeProvider({ children }) {
     setAgents(INITIAL_AGENTS)
     setAgentTimeline(INITIAL_AGENT_TIMELINE)
     setNotifications(INITIAL_NOTIFICATIONS)
-    setCostData(COST_LEDGER_DATA)
     setSessionSubmissionCount(0)
     setLastSubmissionResult(null)
     setPreviewMitigated(false)
@@ -362,7 +365,6 @@ export function CascadeProvider({ children }) {
     agents,
     agentTimeline,
     notifications,
-    costData,
     dependencyGraph: DEPENDENCY_GRAPH_DATA,
     sessionSubmissionCount,
     setSessionSubmissionCount,

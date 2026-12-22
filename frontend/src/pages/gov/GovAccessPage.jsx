@@ -31,8 +31,8 @@ export function GovAccessPage() {
 
     setLoading(true)
     try {
-      await cascadeService.verifyGovernmentPasscode(passcode)
-      loginGov()
+      const { token } = await cascadeService.verifyGovernmentPasscode(passcode)
+      loginGov(token)
       navigate(redirectTo, { replace: true })
     } catch (err) {
       setError(err.message || 'Invalid passcode. Access denied.')
@@ -42,7 +42,7 @@ export function GovAccessPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#F3F4F6] px-4 py-8 sm:px-6">
+    <div className="access-studio min-h-screen flex flex-col justify-between bg-[#F3F4F6] px-4 py-8 sm:px-6">
       <div className="mx-auto w-full max-w-md">
         <Link
           to="/"
@@ -68,7 +68,7 @@ export function GovAccessPage() {
             </CardTitle>
             <CardDescription className="mt-1">
               Enter the shared municipal operations passcode to monitor dependency cascades, AI
-              agents, and recommendations.
+              Agentic AI activity, and recommendations.
             </CardDescription>
           </CardHeader>
 

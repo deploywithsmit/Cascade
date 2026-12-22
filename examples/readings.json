@@ -1,0 +1,63 @@
+{
+  "readings": [
+    {
+      "id": "a0196654-5e22-4fac-9aa6-35431782f0f9",
+      "project": "Pilot",
+      "origin": "synthetic",
+      "source": "example fixture",
+      "quality": "good",
+      "observed_at": "2026-12-22T07:32:53.710583Z",
+      "segment": {
+        "pipe": {
+          "length_m": 110.0,
+          "diameter_mm": 450.0,
+          "roughness_c": 120.0,
+          "rise_m": 0.0,
+          "demand_lps": 40.0,
+          "max_bar": 7.0,
+          "alternative_supply_lps": 40.0,
+          "alternative_bar": 3.0
+        },
+        "geometry": [
+          [
+            73.801,
+            18.5
+          ],
+          [
+            73.802,
+            18.5
+          ]
+        ],
+        "sensor": "S2",
+        "upstream": "B",
+        "downstream": "C",
+        "zone": "Central",
+        "road": "MG Road",
+        "valves": [
+          "V2",
+          "V3"
+        ],
+        "baseline_bar": 5.0,
+        "previous_bar": 5.0,
+        "pressure_bar": 2.0,
+        "inlet_lps": 110.0,
+        "outlet_lps": 40.0,
+        "branches_lps": 0.0,
+        "tank_fill_lps": 0.0,
+        "tolerance_lps": 2.0,
+        "minutes": 60,
+        "state": "steady",
+        "residual_bar": 3.0,
+        "minimum_bar": 2.0,
+        "population": 1000,
+        "hospital": true
+      },
+      "threshold_bar": 1.0,
+      "major_lps": 30.0,
+      "window_min": 15,
+      "field_confirmed": false,
+      "pressure_unit": "bar",
+      "flow_unit": "L/s"
+    }
+  ]
+}

@@ -39,6 +39,7 @@ const QUICK_SAMPLES = [
 export function ComplaintForm({ initialCategory = '' }) {
   const navigate = useNavigate()
   const {
+    backendMode,
     clusters,
     sessionSubmissionCount,
     rateLimitThreshold,
@@ -60,6 +61,8 @@ export function ComplaintForm({ initialCategory = '' }) {
   const handlePhotoChange = (e) => {
     const file = e.target.files?.[0]
     if (!file) return
+    setPhotoFile(null)
+    setPhotoPreviewUrl('')
     const err = validateImageFile(file)
     if (err) {
       setPhotoError(err)
@@ -107,14 +110,23 @@ export function ComplaintForm({ initialCategory = '' }) {
       category,
       description: description.trim(),
       phone: cleanPhone,
+      photoFile: backendMode === 'fastapi' ? photoFile : undefined,
       photoName: photoFile?.name || null,
-      photoPreviewUrl: photoPreviewUrl || null,
+      photoPreviewUrl: backendMode === 'simulated' ? photoPreviewUrl : null,
       phoneVerified: false,
     }
 
     // If user entered a phone number and opted for optional OTP verification, send to Screen 3 first
     if (cleanPhone.length === 10 && verifyBeforeSubmit) {
-      navigate('/report/verify-otp', { state: { pendingComplaint: payload } })
+      setSubmitting(true)
+      try {
+        const { demoOtpHint } = await cascadeService.sendOtp(cleanPhone)
+        navigate('/report/verify-otp', { state: { pendingComplaint: payload, demoOtpHint } })
+      } catch (err) {
+        setSubmitError(err.message)
+      } finally {
+        setSubmitting(false)
+      }
       return
     }
 
@@ -263,7 +275,7 @@ export function ComplaintForm({ initialCategory = '' }) {
                   <ImagePlus className="h-5 w-5" />
                 </div>
                 <p className="mt-2 text-sm font-medium text-gray-700">Click to upload a photo</p>
-                <p className="mt-0.5 text-xs text-gray-500">Helps Civic &amp; Water agents inspect severity faster</p>
+                <p className="mt-0.5 text-xs text-gray-500">Add evidence for the reviewing officer</p>
                 <input
                   id="complaint-photo"
                   type="file"
@@ -303,7 +315,7 @@ export function ComplaintForm({ initialCategory = '' }) {
           <div className="rounded-xl border border-gray-200 bg-gray-50/70 p-4 space-y-3">
             <div>
               <label htmlFor="complaint-phone" className="block text-sm font-medium text-gray-800 mb-1.5">
-                Mobile Number <span className="text-xs font-normal text-gray-400">(Optional — for status SMS updates)</span>
+                Mobile Number <span className="text-xs font-normal text-gray-400">(Optional — phone verification)</span>
               </label>
               <div className="relative">
                 <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -336,7 +348,7 @@ export function ComplaintForm({ initialCategory = '' }) {
                 />
                 <span className="text-xs text-gray-700 leading-relaxed">
                   <strong className="font-semibold text-[#11796E]">Verify phone via 6-digit OTP</strong>{' '}
-                  (Optional — priority SMS updates; you can still skip OTP at the next step).
+                  (Optional — mock SMS; you can still skip OTP at the next step).
                 </span>
               </label>
             )}
@@ -345,7 +357,7 @@ export function ComplaintForm({ initialCategory = '' }) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
             <div className="inline-flex items-center gap-1.5 text-xs text-gray-500">
               <ShieldCheck className="h-4 w-4 text-[#11796E]" />
-              <span>Civic Agent automatically checks for duplicate nearby clusters.</span>
+              <span>Reports are grouped by area, service and time.</span>
             </div>
 
             <Button type="submit" size="lg" disabled={submitting} className="w-full sm:w-auto min-w-[190px]">

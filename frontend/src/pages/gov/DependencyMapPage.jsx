@@ -1,3 +1,7 @@
+import { DrawerContent } from '@/components/dashboard/DrawerContent'
+import { useState } from 'react'
+import { apiClient } from '@/services/api'
+import { formatINR } from '@/utils/formatters'
 import { useNavigate } from 'react-router-dom'
 import { Eye, Sparkles } from 'lucide-react'
 import { DependencyGraph } from '@/components/dashboard/DependencyGraph'
@@ -10,6 +14,7 @@ import { cn } from '@/utils/cn'
 export function DependencyMapPage() {
   const navigate = useNavigate()
   const {
+    backendMode,clusters,setPreview,
     dependencyGraph,
     recommendations,
     activeRecommendationId,
@@ -23,7 +28,31 @@ export function DependencyMapPage() {
   const activeRec =
     recommendations.find((r) => r.id === activeRecommendationId) || recommendations[0]
 
-  const allApproved = recommendations.every((r) => r.status === 'Approved Action')
+  const live=backendMode==='fastapi'
+  const [summary,setSummary]=useState('')
+  const [busy,setBusy]=useState(false)
+  const allApproved = !live && recommendations.every((r) => r.status === 'Approved Action')
+  const area=activeRec?.title || clusters[0]?.location
+  const action=activeRec?.projection?.action || ({Water:'pipe_repair',Traffic:'reroute',Civic:'field_visit'}[clusters[0]?.category] || 'field_visit')
+  async function simulate(){
+    if(!live) return setPreviewMitigated(p=>!p)
+    if(previewMitigated){setPreview(null);setSummary('');return}
+    setBusy(true)
+    try {
+      const time=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})
+      const [base,search]=await Promise.all([
+        apiClient.post('/api/simulate-impact',{action,area,time}),
+        apiClient.post('/api/best-window',{action,area}),
+      ])
+      const best=search.best_window
+      const comparison=await apiClient.post('/api/damage-estimate',{
+        severity:base.total_severity,remaining_severity:best.total_severity,spent_rs:0
+      })
+      setSummary(area+' · '+action.replaceAll('_',' ')+' · '+time+' → '+best.time+' IST · '+formatINR(comparison.prevented_rs)+' modeled difference for flexible work only. This does not change an approved plan.')
+      setPreview(best)
+    } catch(error){setSummary(error.message)}
+    finally { setBusy(false) }
+  }
 
   return (
     <div className="space-y-5">
@@ -34,8 +63,7 @@ export function DependencyMapPage() {
             Service Dependency &amp; Cascade Risk Graph
           </h2>
           <p className="text-xs text-gray-500 mt-0.5">
-            Visualizing how Water repairs and drainage impact Traffic corridors and Civic response
-            times.
+            {live ? summary || (area ? 'Explore a flexible '+action.replaceAll('_',' ')+' at '+area+'.' : 'Report an issue to simulate timing for a local action.') : 'Visualizing how water repairs and drainage impact traffic corridors and civic response times.'}
           </p>
         </div>
 
@@ -43,11 +71,11 @@ export function DependencyMapPage() {
           <Button
             size="sm"
             variant={previewMitigated || allApproved ? 'default' : 'mint'}
-            onClick={() => setPreviewMitigated((p) => !p)}
-            disabled={allApproved}
+            onClick={simulate}
+            disabled={allApproved || busy || (live && !area)}
           >
             <Eye className="h-3.5 w-3.5" />
-            {allApproved
+            {live ? (busy ? 'Simulating…' : previewMitigated ? 'Return to baseline' : 'Simulate best window') : allApproved
               ? 'Approved Mitigation Active'
               : previewMitigated
                 ? 'Showing AI Mitigated State'
@@ -99,7 +127,7 @@ export function DependencyMapPage() {
           <DependencyGraph
             graphData={dependencyGraph}
             recommendations={recommendations}
-            previewMitigated={previewMitigated}
+            key={[dependencyGraph.nodes.length,activeRec?.id,previewMitigated].join('-')} previewMitigated={!live && previewMitigated}
             onSelectCluster={(clusterId) =>
               navigate(`/gov/complaints?tab=clusters&highlight=${encodeURIComponent(clusterId)}`)
             }
@@ -107,7 +135,7 @@ export function DependencyMapPage() {
         </div>
 
         {/* Right-Side AI Recommendation Panel (Screen 8 integrated on Desktop) */}
-        <Card className="xl:col-span-4 border-gray-200">
+        <Card className="studio-insight xl:col-span-4 border-gray-200">
           <CardHeader className="border-b border-gray-100 pb-3">
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base">
@@ -123,13 +151,15 @@ export function DependencyMapPage() {
               </button>
             </div>
 
-            {/* Recommendation Switcher */}
+          </CardHeader>
+          <div className="flex max-h-[660px] min-w-0 flex-col">
+          <DrawerContent>
             <div className="mt-2 flex flex-wrap gap-1.5 pt-1">
               {recommendations.map((rec) => (
                 <button
-                  key={rec.id}
+                  key={rec.shortId || rec.id}
                   type="button"
-                  onClick={() => setActiveRecommendationId(rec.id)}
+                  onClick={() => {setSummary('');setActiveRecommendationId(rec.id)}}
                   className={cn(
                     'rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer',
                     rec.id === activeRec.id
@@ -137,18 +167,17 @@ export function DependencyMapPage() {
                       : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
                   )}
                 >
-                  {rec.id}
+                  {rec.shortId || rec.id}
                 </button>
               ))}
             </div>
-          </CardHeader>
-
           <CardContent className="p-4 max-h-[540px] overflow-y-auto">
             <RecommendationCard
-              recommendation={activeRec}
+              key={activeRec?.id} recommendation={activeRec}
               onDecision={handleRecommendationDecision}
             />
           </CardContent>
+          </DrawerContent></div>
         </Card>
       </div>
     </div>

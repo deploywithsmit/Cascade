@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Calendar, CheckCircle2, Layers, MapPin, ShieldCheck } from 'lucide-react'
 import { FilterDropdown } from '@/components/common/FilterDropdown'
+import { PlanForm } from '@/components/dashboard/PlanForm'
+import { apiClient } from '@/services/api'
 import { Modal } from '@/components/common/Modal'
 import { SearchBar } from '@/components/common/SearchBar'
 import { StatusBadge } from '@/components/common/StatusBadge'
@@ -22,7 +24,7 @@ const CATEGORY_OPTIONS = [
 
 const DATE_OPTIONS = [
   { value: 'ALL', label: 'All Dates' },
-  { value: 'TODAY', label: 'Today (21 Dec)' },
+  { value: 'TODAY', label: 'Today' },
   { value: 'LAST_7', label: 'Last 7 Days' },
   { value: 'LAST_30', label: 'Last 30 Days' },
 ]
@@ -30,18 +32,32 @@ const DATE_OPTIONS = [
 export function ComplaintsClustersPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const {
-    complaints,
+    backendMode, complaints,
     clusters,
     updateComplaintStatus,
     globalSearchQuery,
     setGlobalSearchQuery,
   } = useCascade()
 
+  const [detailError,setDetailError] = useState('')
+  const [memberIds,setMemberIds] = useState(null)
+  const live = backendMode==='fastapi'
+  async function showCluster(cluster){
+    setDetailError('')
+    setMemberIds(null)
+    setSelectedCluster(cluster)
+    if(!live) return
+    try {
+      const response=await apiClient.get('/civic/clusters/'+cluster.number+'/complaints')
+      setMemberIds({cluster:cluster.id,ids:response.complaints.map(c=>'CMP-'+c.id)})
+    } catch(error){setDetailError(error.message)}
+  }
   const activeTab = searchParams.get('tab') === 'clusters' ? 'clusters' : 'complaints'
   const highlightedClusterId = searchParams.get('highlight') || ''
 
   const [localSearch, setLocalSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('ALL')
+  const [refNow] = useState(() => Date.now())
   const [dateFilter, setDateFilter] = useState('ALL')
   const [selectedComplaint, setSelectedComplaint] = useState(null)
   const [selectedCluster, setSelectedCluster] = useState(null)
@@ -60,14 +76,14 @@ export function ComplaintsClustersPage() {
   }
 
   const filteredComplaints = useMemo(() => {
-    const refNow = new Date('2026-12-21T23:59:59+05:30').getTime()
+
     return complaints.filter((c) => {
       if (categoryFilter !== 'ALL' && c.category !== categoryFilter) return false
 
       if (dateFilter !== 'ALL') {
         const subTime = new Date(c.submittedAt).getTime()
         const diffDays = (refNow - subTime) / (1000 * 60 * 60 * 24)
-        if (dateFilter === 'TODAY' && !c.submittedAt.startsWith('2026-12-21')) {
+        if (dateFilter === 'TODAY') {
           const todayIso = new Date().toISOString().slice(0, 10)
           if (!c.submittedAt.startsWith(todayIso)) return false
         }
@@ -81,7 +97,7 @@ export function ComplaintsClustersPage() {
       }
       return true
     })
-  }, [complaints, categoryFilter, dateFilter, effectiveSearch])
+  }, [complaints, categoryFilter, dateFilter, effectiveSearch, refNow])
 
   const filteredClusters = useMemo(() => {
     return clusters.filter((cl) => {
@@ -96,8 +112,9 @@ export function ComplaintsClustersPage() {
 
   const clusterMemberComplaints = useMemo(() => {
     if (!selectedCluster) return []
+    if(memberIds?.cluster===selectedCluster.id) return complaints.filter(c=>memberIds.ids.includes(c.id))
     return complaints.filter((c) => c.clusterId === selectedCluster.id)
-  }, [complaints, selectedCluster])
+  }, [complaints, selectedCluster, memberIds])
 
   return (
     <div className="space-y-5">
@@ -109,7 +126,7 @@ export function ComplaintsClustersPage() {
                 Citizen Complaints &amp; Duplicate Clusters
               </h2>
               <p className="text-xs text-gray-500 mt-0.5">
-                Inspect incoming citizen reports and Civic Agent grouped clusters.
+                Inspect incoming citizen reports and Civic Agentic AI grouped clusters.
               </p>
             </div>
             <TabsList>
@@ -158,7 +175,7 @@ export function ComplaintsClustersPage() {
         <TabsContent value="complaints">
           <ComplaintTable
             complaints={filteredComplaints}
-            onViewDetails={setSelectedComplaint}
+            onViewDetails={c=>{setDetailError('');setSelectedComplaint(c)}}
             onResetFilters={resetFilters}
           />
         </TabsContent>
@@ -167,7 +184,7 @@ export function ComplaintsClustersPage() {
           <ClusterTable
             clusters={filteredClusters}
             highlightedClusterId={highlightedClusterId}
-            onViewCluster={setSelectedCluster}
+            onViewCluster={showCluster}
             onResetFilters={resetFilters}
           />
         </TabsContent>
@@ -180,6 +197,7 @@ export function ComplaintsClustersPage() {
         title={selectedComplaint ? `Complaint ${selectedComplaint.id}` : ''}
         description={selectedComplaint?.location}
       >
+        {detailError && <p role="alert">{detailError}</p>}
         {selectedComplaint && (
           <div className="space-y-4 text-sm">
             <div className="flex flex-wrap items-center gap-2">
@@ -221,7 +239,7 @@ export function ComplaintsClustersPage() {
             )}
 
             <div className="rounded-xl border border-[#11796E]/20 bg-[#E8F5F2]/70 p-4 space-y-1">
-              <p className="text-xs font-semibold text-[#11796E]">Civic Agent Triage Note</p>
+              <p className="text-xs font-semibold text-[#11796E]">Civic Agentic AI Triage Note</p>
               <p className="text-xs text-gray-700 leading-relaxed">
                 {selectedComplaint.triageNote}
               </p>
@@ -235,9 +253,12 @@ export function ComplaintsClustersPage() {
                     key={st}
                     size="sm"
                     variant={selectedComplaint.status === st ? 'default' : 'outline'}
-                    onClick={() => {
-                      updateComplaintStatus(selectedComplaint.id, st)
-                      setSelectedComplaint((prev) => ({ ...prev, status: st }))
+                    onClick={async () => {
+                      setDetailError('')
+                      try {
+                        await updateComplaintStatus(selectedComplaint.id, st)
+                        setSelectedComplaint(prev=>prev?.id===selectedComplaint.id?{...prev,status:st}:prev)
+                      } catch(error){setDetailError(error.message)}
                     }}
                   >
                     {st === 'Resolved' && <CheckCircle2 className="h-3.5 w-3.5" />}
@@ -257,6 +278,7 @@ export function ComplaintsClustersPage() {
         title={selectedCluster ? `Cluster ${selectedCluster.id}` : ''}
         description={selectedCluster?.location}
       >
+        {detailError && <p role="alert">{detailError}</p>}
         {selectedCluster && (
           <div className="space-y-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -282,6 +304,7 @@ export function ComplaintsClustersPage() {
               </div>
             </div>
 
+            {live && <PlanForm key={selectedCluster.id} cluster={selectedCluster} onComplete={()=>setSelectedCluster(null)} />}
             <div className="space-y-2">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-600">
                 Linked Citizen Reports ({clusterMemberComplaints.length} visible in queue)

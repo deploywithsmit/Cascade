@@ -1,3 +1,4 @@
+from math import ceil
 from datetime import datetime, timedelta
 from fastapi import HTTPException, status
 from sqlalchemy import or_
@@ -19,18 +20,22 @@ def check_and_log_rate_limit(
     current_time = now or utcnow()
     window_start = current_time - timedelta(minutes=RATE_LIMIT_WINDOW_MINUTES)
 
-    recent_count = (
+    recent = (
         db.query(RateLog)
         .filter(
             RateLog.timestamp >= window_start,
             or_(RateLog.device_id == device_id, RateLog.ip == ip),
         )
-        .count()
+        .order_by(RateLog.timestamp.desc())
+        .limit(RATE_LIMIT_MAX_COMPLAINTS)
+        .all()
     )
 
-    if recent_count >= RATE_LIMIT_MAX_COMPLAINTS:
+    if len(recent) == RATE_LIMIT_MAX_COMPLAINTS:
+        wait = max(1, ceil((recent[-1].timestamp - window_start).total_seconds()))
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            headers={"Retry-After": str(wait)},
             detail=(
                 f"Rate limit exceeded: maximum {RATE_LIMIT_MAX_COMPLAINTS} complaints "
                 f"allowed per {RATE_LIMIT_WINDOW_MINUTES}-minute rolling window."

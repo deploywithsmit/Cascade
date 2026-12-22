@@ -26,7 +26,7 @@ export function CascadeLogo({ size = 'md', showSubtitle = false, inverted = fals
           width="36"
           height="36"
           rx="9"
-          fill={inverted ? '#FFFFFF' : '#11796E'}
+          fill={inverted ? '#FFFFFF' : '#27786e'}
         />
         <path
           d="M12.5 13L23.5 13M12 13.8L18 24M24 13.8L18 24"
@@ -46,7 +46,7 @@ export function CascadeLogo({ size = 'md', showSubtitle = false, inverted = fals
             inverted ? 'text-white' : 'text-gray-900'
           )}
         >
-          CASCADE
+          Cascade
         </span>
         {showSubtitle && (
           <span
@@ -55,7 +55,7 @@ export function CascadeLogo({ size = 'md', showSubtitle = false, inverted = fals
               inverted ? 'text-[#E8F5F2]' : 'text-[#11796E]'
             )}
           >
-            Urban Dependency Engine
+            Civic services
           </span>
         )}
       </div>

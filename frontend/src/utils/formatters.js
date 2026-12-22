@@ -2,11 +2,12 @@
  * Format numeric values as Indian Rupees (₹) using en-IN grouping.
  */
 export function formatINR(amount, options = {}) {
+  if (amount == null) return '—'
   const value = Number(amount) || 0
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
-    maximumFractionDigits: options.decimals ?? 0,
+    maximumFractionDigits: options.decimals ?? (Math.abs(value) < 1 ? 5 : 2),
     minimumFractionDigits: options.decimals ?? 0,
   }).format(value)
 }

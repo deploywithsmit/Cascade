@@ -9,10 +9,8 @@ import {
   Droplets,
   FileWarning,
   GitFork,
-  IndianRupee,
   Sparkles,
 } from 'lucide-react'
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts'
 import { KPICard } from '@/components/common/KPICard'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { DemoNoticeBanner } from '@/components/common/StateFeedback'
@@ -25,29 +23,34 @@ import { formatDateTime, formatINR } from '@/utils/formatters'
 export function OverviewDashboard() {
   const navigate = useNavigate()
   const {
+    backendMode, geminiConfigured,waterRun,
     complaints,
     agents,
     recommendations,
-    costData,
     openComplaintsCount,
     activeCascadesCount,
     setAiDrawerOpen,
     setActiveRecommendationId,
   } = useCascade()
 
+  const live = backendMode === 'fastapi'
   const runningAgentsCount = agents.filter(
-    (a) => a.status === 'Running' || a.status === 'Completed' || a.status === 'Waiting'
+    (a) => a.status === 'Running' || (!live && (a.status === 'Completed' || a.status === 'Waiting'))
   ).length
 
   const primaryRecommendation =
-    recommendations.find((r) => r.status === 'AI Proposed') || recommendations[0]
+    recommendations.find((r) => r.status === 'AI Proposed') || recommendations[0] || {
+      title: 'No plans yet', recommendedAction: 'Select a complaint cluster to start planning.',
+      reason: 'Enter traffic and water readings in Cluster Details to request a recommendation.',
+      predictedImpact: {trafficDelayChange:'—'}, costComparison:{}, status:'Waiting',
+    }
 
   const recentComplaints = complaints.slice(0, 5)
-  const cascadeAlerts = recommendations.filter((r) => r.status === 'AI Proposed')
+  const cascadeAlerts = recommendations.filter((r) => r.status === 'AI Proposed' && (!live || r.riskLevel === 'Predicted Risk'))
 
   return (
     <div className="space-y-6">
-      <DemoNoticeBanner text="Simulated Operations Environment: Displayed incidents, agent logs, and INR cost estimates are demonstration datasets prepared for FastAPI + Gemini integration." />
+      <DemoNoticeBanner text={live ? (geminiConfigured ? 'Live services connected. Request a plan from the details of an active cluster.' : 'Civic reports and simulation work without a planning API key. Planning requires GEMINI_API_KEY.') : 'Demo mode uses sample data.'} />
 
       {/* Four KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -66,7 +69,7 @@ export function OverviewDashboard() {
           label={
             activeCascadesCount > 0
               ? 'Cross-service risks needing action'
-              : 'All detected cascades mitigated'
+              : 'No pending cascade risks'
           }
           icon={GitFork}
           alert={activeCascadesCount > 0}
@@ -75,7 +78,7 @@ export function OverviewDashboard() {
           onClick={() => navigate('/gov/dependencies')}
         />
         <KPICard
-          title="Agents Running"
+          title="Active AI specialists"
           value={`${runningAgentsCount} / ${agents.length}`}
           label="Civic, Water, Traffic & Coordinator"
           icon={Bot}
@@ -83,17 +86,12 @@ export function OverviewDashboard() {
           trendDirection="positive"
           onClick={() => navigate('/gov/agents')}
         />
-        <KPICard
-          title="Compute Spent Today"
-          value={formatINR(costData.summary.totalComputeSpending)}
-          label="Simulated Gemini API estimate"
-          icon={IndianRupee}
-          trend="Within Budget"
-          trendDirection="positive"
-          onClick={() => navigate('/gov/costs')}
-        />
+        <KPICard title="Water planning" value={waterRun?.evidence?.aquapulse?waterRun.evidence.aquapulse.loss_lps+' L/s':'Explore'} label={waterRun?'Synthetic · '+waterRun.status+' · '+waterRun.payload.observed_at.slice(0,16)+' UTC':'Reservoir and pipeline'} icon={Droplets} onClick={() => navigate('/gov/water')} />
       </div>
 
+      {waterRun&&<Card><CardContent className="p-4 text-sm"><strong>Synthetic · {waterRun.payload.project} · {waterRun.payload.storage} {waterRun.payload.unit}</strong>
+ <p>{waterRun.evidence.aquapulse?.candidates.map(s=>s.zone+' — '+s.status).join(' · ')}</p>
+ <p>{waterRun.error||waterRun.evidence.jalsankalp?.warning||waterRun.evidence.simulate_response?.recommendation} · {waterRun.evidence.jalsankalp?.pani_kapat?.length??'—'} months at risk under delayed monsoon</p></CardContent></Card>}
       {/* Row 1: Dependency Map Preview + AI Recommendation Summary */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Live Dependency Map Preview */}
@@ -125,12 +123,12 @@ export function OverviewDashboard() {
                       Water
                     </span>
                     <StatusBadge
-                      status={activeCascadesCount > 0 ? 'Critical Impact' : 'Mitigated'}
+                      status={activeCascadesCount > 0 ? 'Critical Impact' : 'Normal Dependency'}
                       showIcon={false}
                     />
                   </div>
                   <p className="text-xs text-gray-600 leading-relaxed">
-                    MG Road 400mm Valve Repair &amp; Underpass Drainage
+                    {live ? primaryRecommendation.steps?.water || 'Awaiting a water proposal' : 'MG Road 400mm Valve Repair & Underpass Drainage'}
                   </p>
                 </div>
 
@@ -141,12 +139,12 @@ export function OverviewDashboard() {
                       Traffic
                     </span>
                     <StatusBadge
-                      status={activeCascadesCount > 0 ? 'Predicted Risk' : 'Mitigated'}
+                      status={activeCascadesCount > 0 ? 'Predicted Risk' : 'Normal Dependency'}
                       showIcon={false}
                     />
                   </div>
                   <p className="text-xs text-gray-600 leading-relaxed">
-                    2-Lane Road Closure → Station Circle Spillover
+                    {live ? primaryRecommendation.steps?.traffic || 'Awaiting a traffic proposal' : '2-Lane Road Closure → Station Circle Spillover'}
                   </p>
                 </div>
 
@@ -162,7 +160,7 @@ export function OverviewDashboard() {
                     />
                   </div>
                   <p className="text-xs text-gray-600 leading-relaxed">
-                    Sanitation &amp; Streetlight Dispatch SLA Protection
+                    {live ? primaryRecommendation.steps?.['civic-complaints'] || 'Awaiting a civic proposal' : 'Sanitation & Streetlight Dispatch SLA Protection'}
                   </p>
                 </div>
               </div>
@@ -176,8 +174,8 @@ export function OverviewDashboard() {
                   }
                 >
                   {activeCascadesCount > 0
-                    ? `${activeCascadesCount} dependency edges flagged with cascade risk.`
-                    : 'All primary cascade chains mitigated by approved coordination schedule.'}
+                    ? `${activeCascadesCount} plan${activeCascadesCount === 1 ? '' : 's'} flagged with cascade risk.`
+                    : 'No pending cascade warnings.'}
                 </span>
                 <Link
                   to="/gov/dependencies"
@@ -200,7 +198,7 @@ export function OverviewDashboard() {
               </div>
               <StatusBadge status={primaryRecommendation.status} />
             </div>
-            <CardDescription>Coordinator Agent least-harm action proposal</CardDescription>
+            <CardDescription>Coordinator Agentic AI least-harm action proposal</CardDescription>
           </CardHeader>
 
           <CardContent className="p-5 flex-1 flex flex-col justify-between space-y-4">
@@ -219,7 +217,7 @@ export function OverviewDashboard() {
 
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="rounded-lg border border-gray-200 p-3">
-                  <p className="text-gray-500">Traffic Delay Effect</p>
+                  <p className="text-gray-500">Traffic action</p>
                   <p className="mt-0.5 font-semibold text-[#11796E]">
                     {primaryRecommendation.predictedImpact.trafficDelayChange}
                   </p>
@@ -235,12 +233,13 @@ export function OverviewDashboard() {
 
             <Button
               onClick={() => {
+                if (!primaryRecommendation.id) return navigate('/gov/complaints?tab=clusters')
                 setActiveRecommendationId(primaryRecommendation.id)
                 setAiDrawerOpen(true)
               }}
               className="w-full"
             >
-              Review &amp; Decide in AI Drawer
+              {primaryRecommendation.id ? 'Review & Decide in AI Drawer' : 'View Complaint Clusters'}
             </Button>
           </CardContent>
         </Card>
@@ -273,7 +272,7 @@ export function OverviewDashboard() {
                     No Unresolved Cascade Conflicts
                   </p>
                   <p className="mt-1 text-xs text-gray-600">
-                    All Coordinator Agent mitigation schedules have been reviewed and dispatched.
+                    No outstanding warnings from the coordinator.
                   </p>
                 </div>
               </div>
@@ -286,7 +285,7 @@ export function OverviewDashboard() {
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="red">{alertPlan.riskLevel}</Badge>
                     <span className="text-[11px] font-mono text-gray-500">
-                      Cluster {alertPlan.clusterId}
+                      {alertPlan.clusterId || alertPlan.title}
                     </span>
                   </div>
                   <p className="text-sm font-semibold text-gray-900">{alertPlan.title}</p>
@@ -314,7 +313,7 @@ export function OverviewDashboard() {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <CardTitle>Recent Citizen Complaints</CardTitle>
-                <CardDescription>Latest reports triaged by the Civic Agent</CardDescription>
+                <CardDescription>Latest reports triaged by the Civic Agentic AI</CardDescription>
               </div>
               <Button size="sm" variant="outline" asChild>
                 <Link to="/gov/complaints">View All</Link>
@@ -352,18 +351,18 @@ export function OverviewDashboard() {
         </Card>
       </div>
 
-      {/* Row 3: Agent Activity Overview + Cost Overview */}
+      {/* Row 3: Agent Activity Overview */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Agent Activity Overview */}
-        <Card className="lg:col-span-7">
+        <Card className="lg:col-span-12">
           <CardHeader className="border-b border-gray-100">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <CardTitle>AI Agent Activity Overview</CardTitle>
-                <CardDescription>Live operational state across the 4 Gemini agents</CardDescription>
+                <CardTitle>Agentic AI Activity Overview</CardTitle>
+                <CardDescription>Recent Agentic AI activity</CardDescription>
               </div>
               <Button size="sm" variant="outline" asChild>
-                <Link to="/gov/agents">Agent Console</Link>
+                <Link to="/gov/agents">Agentic AI Console</Link>
               </Button>
             </div>
           </CardHeader>
@@ -382,55 +381,6 @@ export function OverviewDashboard() {
                 <p className="text-[11px] text-gray-400">Last update: {agent.lastActivity}</p>
               </div>
             ))}
-          </CardContent>
-        </Card>
-
-        {/* Cost Overview */}
-        <Card className="lg:col-span-5">
-          <CardHeader className="border-b border-gray-100">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <CardTitle>Daily Compute Overview</CardTitle>
-                <CardDescription>Simulated AI expenditure in ₹ (7-day trend)</CardDescription>
-              </div>
-              <Button size="sm" variant="outline" asChild>
-                <Link to="/gov/costs">Cost Ledger</Link>
-              </Button>
-            </div>
-          </CardHeader>
-
-          <CardContent className="p-5 space-y-3">
-            <div className="flex items-baseline justify-between">
-              <div>
-                <p className="text-xs text-gray-500">Estimated Damage Prevented (Simulated)</p>
-                <p className="text-xl font-bold text-[#11796E] tabular-nums">
-                  {formatINR(costData.summary.estimatedDamagePrevented)}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-xs text-gray-500">Today&apos;s Compute</p>
-                <p className="text-lg font-bold text-gray-900 tabular-nums">
-                  {formatINR(costData.summary.totalComputeSpending)}
-                </p>
-              </div>
-            </div>
-
-            <div className="h-36 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={costData.dailyComputeSeries}>
-                  <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={false} tickLine={false} />
-                  <Tooltip
-                    formatter={(val) => [formatINR(val), 'Compute Spend']}
-                    contentStyle={{
-                      borderRadius: '8px',
-                      border: '1px solid #E5E7EB',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Bar dataKey="spend" fill="#11796E" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
           </CardContent>
         </Card>
       </div>

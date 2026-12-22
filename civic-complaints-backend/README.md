@@ -36,10 +36,10 @@ python -m scripts.seed --clear
 ### Run the API Server
 
 ```bash
-uvicorn app.main:app --reload
+uvicorn app.main:app --port 8001 --reload
 ```
 
-Interactive Swagger docs will be available at `http://127.0.0.1:8000/docs`.
+Interactive Swagger docs will be available at `http://127.0.0.1:8001/docs`.
 
 ## API Endpoints
 
@@ -50,6 +50,12 @@ Interactive Swagger docs will be available at `http://127.0.0.1:8000/docs`.
 | `POST` | `/complaints` | Submit a complaint (with rate-limit, clustering, optional OTP) |
 | `GET` | `/clusters` | List clusters (optional `area`, `category`, `limit`, `offset`) |
 | `GET` | `/clusters/{cluster_id}/complaints` | View a cluster and its complaints |
+
+Additional routes support multipart uploads at `POST /complaints/with-photo`,
+read-only tracking at `GET /complaints/{id}` and `GET /clusters/{id}`, and
+unresolved area counts at `GET /clusters/{id}/active`. Officers use
+`GET /complaints` and `PATCH /complaints/{id}/status` with a bearer token
+from the planner. Set `PLANNER_URL` if it runs outside port 8000.
 
 ## Running Tests
 

@@ -1,0 +1,412 @@
+{
+  "run": {
+    "task_id": "966d0522-307b-4dcb-b8bd-a1ffcc24f771",
+    "event": "6c2d9222-e700-4090-9e7d-c7f2cc7796bc",
+    "payload": {
+      "source": "synthetic",
+      "observed_at": "2026-12-22T07:07:58.102368Z",
+      "area": "MG Road",
+      "objective": "Prepare water response",
+      "project": "Demo Dam",
+      "policy": "Demo-v1",
+      "effective": "2025-01-01",
+      "unit": "MCM",
+      "storage": 32.0,
+      "capacity": 100.0,
+      "dead": 5.0,
+      "reserve": 10.0,
+      "committed": 1.0,
+      "measured_previous_release": 0.0,
+      "surface_km2": 10.0,
+      "evaporation_mm": 100.0,
+      "inflow": [
+        2.0,
+        3.0,
+        9.0,
+        12.0
+      ],
+      "demand": {
+        "domestic": 4.0,
+        "agriculture": 3.0,
+        "industry": 2.0,
+        "other": 1.0
+      },
+      "priority": [
+        "domestic",
+        "agriculture",
+        "industry",
+        "other"
+      ],
+      "entitlement": {
+        "domestic": 4.0,
+        "agriculture": 3.0,
+        "industry": 2.0,
+        "other": 1.0
+      },
+      "essential": 3.0,
+      "segments": [
+        {
+          "sensor": "S1",
+          "upstream": "A",
+          "downstream": "B",
+          "zone": "North",
+          "road": "Park Rd",
+          "valves": [
+            "V1",
+            "V2"
+          ],
+          "baseline_bar": 5.0,
+          "previous_bar": 5.0,
+          "pressure_bar": 5.0,
+          "inlet_lps": 110.0,
+          "outlet_lps": 110.0,
+          "branches_lps": 0.0,
+          "tank_fill_lps": 0.0,
+          "tolerance_lps": 2.0,
+          "minutes": 60,
+          "state": "steady",
+          "residual_bar": 3.0,
+          "minimum_bar": 2.0,
+          "population": 1000,
+          "hospital": false
+        },
+        {
+          "sensor": "S2",
+          "upstream": "B",
+          "downstream": "C",
+          "zone": "Central",
+          "road": "MG Road",
+          "valves": [
+            "V2",
+            "V3"
+          ],
+          "baseline_bar": 5.0,
+          "previous_bar": 5.0,
+          "pressure_bar": 2.0,
+          "inlet_lps": 110.0,
+          "outlet_lps": 40.0,
+          "branches_lps": 0.0,
+          "tank_fill_lps": 0.0,
+          "tolerance_lps": 2.0,
+          "minutes": 60,
+          "state": "steady",
+          "residual_bar": 3.0,
+          "minimum_bar": 2.0,
+          "population": 1000,
+          "hospital": true
+        }
+      ],
+      "threshold_bar": 1.0,
+      "major_lps": 30.0,
+      "window_min": 15,
+      "treated_mcm": 0.5,
+      "permitted": true,
+      "quality": "industrial",
+      "distance_km": 3.0,
+      "connected": true,
+      "delivery_cost": 20.0,
+      "budget": 40.0,
+      "recycling_pct": null,
+      "roof_m2": 500.0,
+      "rain_mm": 40.0,
+      "daily_m3": 100.0,
+      "baseline_m3": 90.0,
+      "tank_m3": 80.0,
+      "tank_capacity": 120.0,
+      "tankers": 4,
+      "truck_m3": 10.0,
+      "routes_min": {
+        "East": 30.0,
+        "West": 50.0
+      },
+      "restricted": [],
+      "emergency_access": true,
+      "crew_available": true,
+      "congestion": 80,
+      "off_peak": 25,
+      "reports": 3,
+      "field_confirmed": false
+    },
+    "evidence": {
+      "aquapulse": {
+        "candidates": [
+          {
+            "segment": "B \u2192 C",
+            "sensor": "S2",
+            "zone": "Central",
+            "road": "MG Road",
+            "status": "suspected",
+            "severity": "high",
+            "confidence": "high",
+            "evidence": [
+              "steady",
+              60,
+              2.0,
+              70.0
+            ],
+            "drop_bar": 3.0,
+            "bar_per_min": -0.05,
+            "imbalance_lps": 70.0,
+            "loss_lps": 70.0,
+            "loss_m3": 252.0,
+            "range_m3": [
+              244.79999999999998,
+              259.2
+            ],
+            "isolation_candidates": [
+              "V2",
+              "V3"
+            ],
+            "pressure": "Hold pending engineering review",
+            "hospital": true,
+            "population": 1000
+          },
+          {
+            "segment": "A \u2192 B",
+            "sensor": "S1",
+            "zone": "North",
+            "road": "Park Rd",
+            "status": "normal",
+            "severity": "unclassified",
+            "confidence": "baseline",
+            "evidence": [
+              "steady",
+              60,
+              5.0,
+              0
+            ],
+            "drop_bar": 0.0,
+            "bar_per_min": 0.0,
+            "imbalance_lps": 0,
+            "loss_lps": 0,
+            "loss_m3": 0,
+            "range_m3": null,
+            "isolation_candidates": [],
+            "pressure": "Hold pending engineering review",
+            "hospital": false,
+            "population": 1000
+          }
+        ],
+        "loss_lps": 70.0,
+        "warning": false,
+        "next": "Field inspection and repair review"
+      },
+      "correlate": {
+        "area": "MG Road",
+        "reports": 3,
+        "corroboration": true,
+        "verified": false
+      },
+      "distribution": {
+        "zones": [
+          {
+            "zone": "Central",
+            "trips": [
+              {
+                "truck": 4,
+                "route": "East",
+                "arrival_min": 30.0,
+                "load_m3": 10.0
+              },
+              {
+                "truck": 3,
+                "route": "East",
+                "arrival_min": 30.0,
+                "load_m3": 10.0
+              }
+            ],
+            "unserved_m3": 0.0,
+            "notice": "Central: possible interruption over next 24 hours, subject to inspection"
+          }
+        ],
+        "unserved_m3": 0.0
+      },
+      "reuse": {
+        "industrial_mcm": 0.5,
+        "eligible": true,
+        "groundwater": "requires authority verification",
+        "rain_capture_m3": 16.0,
+        "recycling_pct": null,
+        "above_baseline_m3": 10.0
+      }
+    },
+    "messages": [
+      {
+        "task_id": "966d0522-307b-4dcb-b8bd-a1ffcc24f771",
+        "incident_id": "fe96dd11-f6ed-4d38-82e0-c28d64146d1a",
+        "source_agent": "water",
+        "target_agent": "civic-complaints",
+        "objective": "Prepare water response",
+        "input_refs": [],
+        "requested_action": "aquapulse",
+        "permitted_scope": "synthetic review only",
+        "status": "completed",
+        "tool_calls": [
+          "aquapulse"
+        ],
+        "result": {
+          "reason": "Aquapulse found a high severity suspected water loss of 70 lps on MG Road segment B \u2192 C with 1000 population affected; proposed next step is field inspection and isolation candidate review (V2, V3).",
+          "decision": "civic-complaints"
+        },
+        "evidence_refs": [
+          "aquapulse"
+        ],
+        "confidence": "scenario only",
+        "assumptions": [
+          "Synthetic",
+          "2026-12-22 07:07:58.102368+00:00",
+          "Demo-v1"
+        ],
+        "warnings": [],
+        "created_at": "2026-12-22T07:07:58.117686+00:00",
+        "completed_at": "2026-12-22T07:08:02.089281+00:00"
+      },
+      {
+        "task_id": "966d0522-307b-4dcb-b8bd-a1ffcc24f771",
+        "incident_id": "fe96dd11-f6ed-4d38-82e0-c28d64146d1a",
+        "source_agent": "civic-complaints",
+        "target_agent": "distribution",
+        "objective": "Prepare water response",
+        "input_refs": [
+          "aquapulse"
+        ],
+        "requested_action": "correlate",
+        "permitted_scope": "synthetic review only",
+        "status": "completed",
+        "tool_calls": [
+          "correlate"
+        ],
+        "result": {
+          "reason": "Aquapulse identified a high-severity suspected water loss of 70 lps on MG Road segment B \u2192 C impacting 1000 residents and a hospital, with isolation candidates V2 and V3; corroboration is confirmed by 3 reports. Proposed next step is dispatching field inspection for isolation candidate review and repair.",
+          "decision": "distribution"
+        },
+        "evidence_refs": [
+          "correlate"
+        ],
+        "confidence": "scenario only",
+        "assumptions": [
+          "Synthetic",
+          "2026-12-22 07:07:58.102368+00:00",
+          "Demo-v1"
+        ],
+        "warnings": [],
+        "created_at": "2026-12-22T07:08:02.091581+00:00",
+        "completed_at": "2026-12-22T07:08:08.555348+00:00"
+      },
+      {
+        "task_id": "966d0522-307b-4dcb-b8bd-a1ffcc24f771",
+        "incident_id": "fe96dd11-f6ed-4d38-82e0-c28d64146d1a",
+        "source_agent": "distribution",
+        "target_agent": "reuse",
+        "objective": "Prepare water response",
+        "input_refs": [
+          "aquapulse",
+          "correlate"
+        ],
+        "requested_action": "distribution",
+        "permitted_scope": "synthetic review only",
+        "status": "completed",
+        "tool_calls": [
+          "distribution"
+        ],
+        "result": {
+          "reason": "Aquapulse reports a high-severity suspected water loss of 70 lps on MG Road segment B \u2192 C (Central zone, 1000 population and hospital affected, isolation candidates V2, V3) corroborated by 3 reports. Distribution simulation shows 20 m3 loaded via East route for Central zone, with possible service interruption over the next 24 hours subject to inspection. Proposed next step is to dispatch field inspection for valve isolation review (V2, V3) and coordinate tanker response.",
+          "decision": "reuse"
+        },
+        "evidence_refs": [
+          "distribution"
+        ],
+        "confidence": "scenario only",
+        "assumptions": [
+          "Synthetic",
+          "2026-12-22 07:07:58.102368+00:00",
+          "Demo-v1"
+        ],
+        "warnings": [],
+        "created_at": "2026-12-22T07:08:08.557964+00:00",
+        "completed_at": "2026-12-22T07:08:28.132381+00:00"
+      },
+      {
+        "task_id": "966d0522-307b-4dcb-b8bd-a1ffcc24f771",
+        "incident_id": "fe96dd11-f6ed-4d38-82e0-c28d64146d1a",
+        "source_agent": "reuse",
+        "target_agent": "water",
+        "objective": "Prepare water response",
+        "input_refs": [
+          "aquapulse",
+          "correlate",
+          "distribution"
+        ],
+        "requested_action": "reuse",
+        "permitted_scope": "synthetic review only",
+        "status": "failed",
+        "tool_calls": [
+          "reuse"
+        ],
+        "result": {},
+        "evidence_refs": [
+          "reuse"
+        ],
+        "confidence": "scenario only",
+        "assumptions": [
+          "Synthetic",
+          "2026-12-22 07:07:58.102368+00:00",
+          "Demo-v1"
+        ],
+        "warnings": [
+          "Investigation incomplete. Escalate to officer."
+        ],
+        "created_at": "2026-12-22T07:08:28.145377+00:00",
+        "completed_at": "2026-12-22T07:08:29.711815+00:00"
+      }
+    ],
+    "allowed": 0,
+    "status": "failed",
+    "started_at": "2026-12-22 07:07:58",
+    "error": "Gemini request failed for reuse (HTTP 429).",
+    "decision": null,
+    "note": null,
+    "decided_at": null
+  },
+  "activity": {
+    "events": [
+      {
+        "task_id": "966d0522-307b-4dcb-b8bd-a1ffcc24f771",
+        "agent": "reuse",
+        "last_at": "2026-12-22 07:08:29",
+        "name": "reuse",
+        "arguments": "{\"area\": \"MG Road\"}",
+        "response": "{\"result\": {\"industrial_mcm\": 0.5, \"eligible\": true, \"groundwater\": \"requires authority verification\", \"rain_capture_m3\": 16.0, \"recycling_pct\": null, \"above_baseline_m3\": 10.0}}"
+      },
+      {
+        "task_id": "966d0522-307b-4dcb-b8bd-a1ffcc24f771",
+        "agent": "distribution",
+        "last_at": "2026-12-22 07:08:14",
+        "name": "distribution",
+        "arguments": "{\"area\": \"MG Road\"}",
+        "response": "{\"result\": {\"zones\": [{\"zone\": \"Central\", \"trips\": [{\"truck\": 4, \"route\": \"East\", \"arrival_min\": 30.0, \"load_m3\": 10.0}, {\"truck\": 3, \"route\": \"East\", \"arrival_min\": 30.0, \"load_m3\": 10.0}], \"unserved_m3\": 0.0, \"notice\": \"Central: possible interruption over next 24 hours, subject to inspection\"}], \"unserved_m3\": 0.0}}"
+      },
+      {
+        "task_id": "966d0522-307b-4dcb-b8bd-a1ffcc24f771",
+        "agent": "civic-complaints",
+        "last_at": "2026-12-22 07:08:04",
+        "name": "correlate",
+        "arguments": "{\"area\": \"MG Road\"}",
+        "response": "{\"result\": {\"area\": \"MG Road\", \"reports\": 3, \"corroboration\": true, \"verified\": false}}"
+      },
+      {
+        "task_id": "966d0522-307b-4dcb-b8bd-a1ffcc24f771",
+        "agent": "water",
+        "last_at": "2026-12-22 07:07:59",
+        "name": "aquapulse",
+        "arguments": "{\"area\": \"MG Road\"}",
+        "response": "{\"result\": {\"candidates\": [{\"segment\": \"B \\u2192 C\", \"sensor\": \"S2\", \"zone\": \"Central\", \"road\": \"MG Road\", \"status\": \"suspected\", \"severity\": \"high\", \"confidence\": \"high\", \"evidence\": [\"steady\", 60, 2.0, 70.0], \"drop_bar\": 3.0, \"bar_per_min\": -0.05, \"imbalance_lps\": 70.0, \"loss_lps\": 70.0, \"loss_m3\": 252.0, \"range_m3\": [244.79999999999998, 259.2], \"isolation_candidates\": [\"V2\", \"V3\"], \"pressure\": \"Hold pending engineering review\", \"hospital\": true, \"population\": 1000}, {\"segment\": \"A \\u2192 B\", \"sensor\": \"S1\", \"zone\": \"North\", \"road\": \"Park Rd\", \"status\": \"normal\", \"severity\": \"unclassified\", \"confidence\": \"baseline\", \"evidence\": [\"steady\", 60, 5.0, 0], \"drop_bar\": 0.0, \"bar_per_min\": 0.0, \"imbalance_lps\": 0, \"loss_lps\": 0, \"loss_m3\": 0, \"range_m3\": null, \"isolation_candidates\": [], \"pressure\": \"Hold pending engineering review\", \"hospital\": false, \"population\": 1000}], \"loss_lps\": 70.0, \"warning\": false, \"next\": \"Field inspection and repair review\"}}"
+      }
+    ],
+    "fallbacks": []
+  },
+  "review": {
+    "detail": "This plan is unavailable or has already been reviewed."
+  },
+  "status": 502
+}
