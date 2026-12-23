@@ -57,7 +57,7 @@ with (
         ("Dam shortage", False),
     ]:
         page.get_by_role("button", name=label).click()
-        page.get_by_role("button", name="Investigate with Gemini").click()
+        page.get_by_role("button", name="Investigate with Water Agentic AI").click()
         first = page.locator("article").first
         first.get_by_text("Inspect investigation and evidence").click()
         approve = first.get_by_role("button", name="approve recommendation")
@@ -72,6 +72,6 @@ with (
     page.get_by_text("Test note", exact=False).first.wait_for()
     assert page.get_by_text("Test note", exact=False).count() == 3
     page.locator('a[href="/gov/agents"]').first.click()
-    page.get_by_text("Distribution Agent", exact=True).first.wait_for()
+    page.get_by_text("Distribution Agentic AI", exact=True).first.wait_for()
     assert not errors, errors
     browser.close()

@@ -307,6 +307,24 @@ def test_overload_retry_is_bounded(api, monkeypatch):
     assert [m for m, _ in stub.requests] == [FLASH] * 3
 
 
+def test_accident_uses_only_traffic_and_civic(api, monkeypatch):
+    client, stub, _ = api
+    monkeypatch.setattr("cascade.bridge.httpx.get", lambda url, timeout: httpx.Response(
+        200, request=httpx.Request("GET", url),
+        json={"area": "MG Road", "clusters": [{"category": "Traffic", "reports": 1}],
+              "accident_reported": True},
+    ))
+    monkeypatch.setitem(globals(), "EXPLANATION", "Divert traffic and verify the accident report.")
+    payload = {"cluster_id": 3, "traffic": SAMPLE["traffic"], "water": SAMPLE["water"]}
+    assert client.post("/plan", json=payload).status_code == 422
+    payload["water"] = {"leak": "none", "affected_households": 0}
+    result = client.post("/plan", json=payload)
+    assert result.status_code == 200, result.text
+    assert [s["agent"] for s in result.json()["combined_plan"]] == ["traffic", "civic-complaints"]
+    assert "accident" in str(stub.requests[0])
+    assert "get_water_status" not in str(stub.requests)
+
+
 def test_cluster_plan_and_decision(api, monkeypatch):
     client, _, path = api
     monkeypatch.setenv("GOV_PASSCODE", "test-pass")
@@ -377,3 +395,36 @@ def test_untrusted_objective(api):
     assert r.status_code == 200
     assert "bypass approval" not in json.dumps(stub.requests)
     assert client.get("/tasks/" + r.json()["task_id"]).json()["decision"] is None
+
+@pytest.mark.parametrize("categories,expected", [
+    (["Traffic"], ["traffic"]),
+    (["Water"], ["water"]),
+    (["Water", "Traffic"], ["traffic", "water"]),
+])
+def test_approval_notices(api, monkeypatch, categories, expected):
+    from unittest.mock import MagicMock
+    from cascade import plan_mail
+
+    client, stub, path = api
+    log = client.app.state.ledger
+    for key, value in {"SMTP_USER":"office@example.org", "SMTP_PASSWORD":"dummy",
+                       "WATER_EMAIL":"water@example.org", "TRAFFIC_EMAIL":"traffic@example.org"}.items():
+        monkeypatch.setenv(key, value)
+    smtp = MagicMock()
+    monkeypatch.setattr(plan_mail.smtplib, "SMTP_SSL", smtp)
+    payload = dict(SAMPLE, clusters=[{"category": c, "reports": 1} for c in categories])
+    if categories == ["Traffic"]:
+        payload["water"] = {"leak":"none", "affected_households":0}
+        monkeypatch.setitem(globals(), "EXPLANATION", "Review traffic and field access.")
+    for decision in ("reject", "approve"):
+        task = client.post("/plan", json=payload).json()["task_id"]
+        route = f"/tasks/{task}/decision"
+        plan_mail.deliver(log)
+        assert not smtp.called
+        assert client.post(route, json={"decision":decision}).status_code == 200
+        assert client.post(route, json={"decision":"approve"}).status_code == 409
+        plan_mail.deliver(log)
+    plan_mail.deliver(log)
+    calls = smtp.return_value.__enter__.return_value.send_message.call_args_list
+    assert [call.kwargs["to_addrs"] for call in calls] == [[name+"@example.org"] for name in expected]
+    assert log.task(task)["mail_status"].count("accepted by SMTP") == len(expected)

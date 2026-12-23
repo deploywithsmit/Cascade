@@ -99,7 +99,11 @@ export function RecommendationCard({ recommendation, onDecision }) {
         <p className="text-sm font-semibold text-gray-900 leading-snug">
           {recommendation.recommendedAction}
         </p>
+        {recommendation.scopeWarning && <p role="alert" className="font-semibold text-amber-800">{recommendation.scopeWarning}</p>}
         <p className="text-xs text-gray-600 leading-relaxed">{recommendation.reason}</p>
+        {recommendation.mailStatus && <p role="status">Department email · {recommendation.mailStatus}</p>}
+        {!isApproved && !isRejected && !recommendation.scopeWarning && recommendation.emailDepartments?.length > 0 &&
+          <p className="text-sm font-semibold text-teal-800">Approval will email {recommendation.emailDepartments.join(' and ')}.</p>}
 
         {/* Affected Services */}
         <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center gap-1.5">
@@ -132,13 +136,13 @@ export function RecommendationCard({ recommendation, onDecision }) {
               <span className="text-gray-600">{recommendation.predictedImpact.civicSlaImpact}</span>
             </div>
           </div>
-          <div className="flex items-start gap-2 rounded-lg bg-white border border-gray-200 p-2.5">
+          {recommendation.predictedImpact.waterRestoration && <div className="flex items-start gap-2 rounded-lg bg-white border border-gray-200 p-2.5">
             <Clock className="h-4 w-4 shrink-0 text-[#11796E] mt-0.5" />
             <div>
               <span className="font-semibold text-gray-900">Water Restoration: </span>
               <span className="text-gray-600">{recommendation.predictedImpact.waterRestoration}</span>
             </div>
-          </div>
+          </div>}
         </div>
       </div>
 
@@ -230,7 +234,7 @@ export function RecommendationCard({ recommendation, onDecision }) {
           <div className="grid grid-cols-2 gap-3">
             <Button
               type="button"
-              disabled={saving} onClick={() => save('approve')}
+              disabled={saving || !!recommendation.scopeWarning} onClick={() => save('approve')}
               className="w-full"
             >
               <CheckCircle2 className="h-4 w-4" />

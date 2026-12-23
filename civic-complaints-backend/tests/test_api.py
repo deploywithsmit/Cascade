@@ -245,6 +245,18 @@ def test_seed_from_csv_files(db_session):
     assert db_session.query(RateLog).count() == 12
 
 
+def test_traffic_snapshot_is_scoped(client):
+    for category in ["Water", "Traffic"]:
+        response = client.post("/complaints", json={
+            "area": "MG Road", "category": category, "device_id": "device-" + category,
+            "description": "Road accident" if category == "Traffic" else "Pipe leak",
+        })
+    cid = response.json()["cluster"]["id"]
+    data = client.get(f"/clusters/{cid}/active").json()
+    assert data["clusters"] == [{"category": "Traffic", "reports": 1}]
+    assert data["accident_reported"] is True
+
+
 def test_evidence_normalization_and_active_snapshot(client):
     from io import BytesIO
     from PIL import Image
@@ -254,6 +266,8 @@ def test_evidence_normalization_and_active_snapshot(client):
         "category": "Water",
         "description": "test report",
         "device_id": "photo-device",
+        "latitude": 18.52,
+        "longitude": 73.85,
     }
     data = client.post("/complaints", json=payload).json()
     cid = data["cluster"]["id"]
@@ -290,6 +304,9 @@ def test_evidence_normalization_and_active_snapshot(client):
     app.dependency_overrides[official] = lambda: None
     rows = client.get("/complaints").json()
     assert "photo_url" not in client.get("/complaints/1").json()
+    for row in rows:
+        assert row["pin"] == {"lat": 18.52, "lng": 73.85}
+        assert "pin" not in client.get(f"/complaints/{row['id']}").json()
     assert len(rows) == 2 and "phone" not in rows[0] and "ip" not in rows[0]
     for report in rows:
         assert (

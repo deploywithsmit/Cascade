@@ -105,7 +105,7 @@ export function ReservoirResults({ balance: b }) {
   return (
     <section className="water-sheet space-y-4">
       <div>
-        <h2>Reservoir outlook</h2>
+        <h2>JalSankalp AI · Reservoir outlook</h2>
         <p>
           {b.project} · Simulated input from {stamp(b.observed_at)} IST · No
           live feed

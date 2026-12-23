@@ -206,7 +206,7 @@ export function PipelineResults({ analysis: p }) {
     return <p role="alert">No pipeline readings available. Reload a sample.</p>
   return (
     <section className="water-sheet space-y-3">
-      <h2>Pipeline assessment</h2>
+      <h2>AquaPulse · Pipeline assessment</h2>
       <p>
         Simulated readings ·{' '}
         {p.observed_at

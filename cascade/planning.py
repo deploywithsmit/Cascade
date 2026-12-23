@@ -38,7 +38,14 @@ class PlanRequest(Record):
     traffic: Traffic
     water: Water
     clusters: list[Cluster] = Field(max_length=100)
+    traffic_support: bool = False
     cascade_risk: bool = Field(default=False, strict=True)
+
+    @property
+    def traffic_only(self) -> bool:
+        return bool(self.clusters) and all(
+            c.category.casefold() == "traffic" for c in self.clusters
+        ) and self.water.leak == "none" and self.water.affected_households == 0
 
 
 class Proposal(Record):
@@ -83,7 +90,7 @@ def allowed_actions(request: PlanRequest, agent: Domain) -> tuple[str, ...]:
 def proposed_schedule(proposals: dict[Domain, Proposal]) -> Schedule:
     return Schedule(
         traffic=proposals["traffic"].window,
-        water=proposals["water"].window,
+        water=proposals["water"].window if "water" in proposals else "now",
         civic=proposals["civic-complaints"].window,
     )
 
@@ -94,7 +101,7 @@ def assess(
     """Score disruptions and delay in illustrative points, not money or probabilities."""
     penalties = {}
     conflicts = []
-    repair = proposals["water"].action == "repair"
+    repair = "water" in proposals and proposals["water"].action == "repair"
     visit = proposals["civic-complaints"].action == "field_visit"
     reroute = proposals["traffic"].action == "reroute"
     traffic = request.traffic
@@ -122,7 +129,7 @@ def assess(
             conflicts.append("The diversion misses the repair window.")
             penalties["mistimed diversion"] = 35
 
-    if schedule.water != "now" and proposals["water"].action != "monitor":
+    if "water" in proposals and schedule.water != "now" and proposals["water"].action != "monitor":
         penalties["water delay"] = 5 + min(50, request.water.affected_households // 10)
     if schedule.traffic != "now" and reroute:
         penalties["traffic delay"] = traffic.congestion_pct // 5
@@ -155,7 +162,7 @@ def simulate_impact(
 ) -> Comparison:
     original = proposed_schedule(proposals)
     windows = ("now", "next_off_peak")
-    water_windows = ("now",) if request.water.leak == "major" else windows
+    water_windows = ("now",) if request.traffic_only or request.water.leak == "major" else windows
     options = [
         assess(request, proposals, Schedule(traffic=t, water=w, civic=c))
         for t, w, c in product(windows, water_windows, windows)

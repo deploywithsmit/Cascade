@@ -82,7 +82,7 @@ def active_clusters(cluster_id: int, db: Session = Depends(get_db)):
     selected = db.get(Cluster, cluster_id)
     if selected is None:
         raise HTTPException(404, "Unknown cluster.")
-    rows = (
+    query = (
         db.query(Cluster.id, Cluster.category, func.count(Complaint.id))
         .join(
             Complaint,
@@ -95,13 +95,19 @@ def active_clusters(cluster_id: int, db: Session = Depends(get_db)):
             func.lower(Cluster.area) == selected.area.lower(),
             func.coalesce(ComplaintState.status, "Open") != "Resolved",
         )
-        .group_by(Cluster.id, Cluster.category)
-        .all()
     )
+    # Nearby complaints are not evidence that the same response is needed.
+    query = query.filter(Cluster.id == cluster_id)
+    rows = query.group_by(Cluster.id, Cluster.category).all()
     if not any(cid == cluster_id for cid, _, _ in rows):
         raise HTTPException(409, "This cluster is resolved.")
     return {
         "area": selected.area,
+        **({"accident_reported": bool(query.with_entities(Complaint.id).filter(
+            Complaint.description.ilike("%accident%") |
+            Complaint.description.ilike("%collision%") |
+            Complaint.description.ilike("%crash%")
+        ).first())} if selected.category.casefold() == "traffic" else {}),
         "clusters": [
             {"category": category, "reports": count} for _, category, count in rows
         ],

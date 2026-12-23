@@ -268,7 +268,7 @@ def propose(
     urgent = domain == "water" and request.water.leak == "major"
     windows = ("now",) if urgent else ("now", "next_off_peak")
     instruction = (
-        "Propose one action for your service. A repair requires a road closure. "
+        "Propose one action for your service. "
         "Flag cascade_risk only if there is evidence of disruption to another service. "
         "Return only a JSON object with action, window, reason (one plain-English sentence) "
         f"and cascade_risk (boolean). Allowed actions {json.dumps(actions)}. "
@@ -312,6 +312,10 @@ def coordinate(
     def parse(text: str) -> Decision:
         decision = Decision.model_validate_json(text)
         ensure_proposal(decision.explanation)
+        if request.traffic_only and re.search(
+            r"(?i)\b(water|pipes?|pipelines?|plumbing|leaks?|leakage)\b", decision.explanation
+        ):
+            raise ValueError("Traffic-only explanation mentioned an unrelated utility.")
         if comparison is None or decision.schedule != comparison.recommended.schedule:
             raise ValueError("The decision must match the lowest-harm schedule.")
         return decision
@@ -322,13 +326,18 @@ def coordinate(
         simulate,
     )
     instruction = (
-        "Review all three proposals. Use the simulation's recommended schedule exactly. "
+        "Review the supplied proposals. Use the simulation's recommended schedule exactly. "
         "Return only a JSON object with schedule (copy recommended.schedule, with keys "
         "traffic, water, civic) and explanation (a short plain-English paragraph for a resident). "
         "Name each action "
         "and its time, why it helps, what changes, and any remaining conflicts. "
         "The civic window applies to civic-complaints. Do not invent dates or savings."
     )
+    if request.traffic_only:
+        instruction += (
+            " Only discuss traffic and civic actions. The water schedule field is unused. "
+            "Copy it for schema compatibility but never mention utilities or repairs."
+        )
     decision = run_agent(
         models,
         ledger,
@@ -370,5 +379,6 @@ def plan(models: Models, ledger: Ledger, task_id: str, request: PlanRequest) -> 
     proposals = {
         agent: propose(models, ledger, task_id, request, agent)
         for agent in DOMAIN_TOOLS
+        if not (request.traffic_only and agent == "water")
     }
     return coordinate(models, ledger, task_id, request, proposals)

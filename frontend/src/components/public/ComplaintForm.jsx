@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { LocationPicker } from './LocationPicker'
 import {
   AlertCircle,
   CheckCircle2,
@@ -47,6 +48,8 @@ export function ComplaintForm({ initialCategory = '' }) {
   } = useCascade()
 
   const [location, setLocation] = useState('')
+  const [pin, setPin] = useState(null)
+  const [picker, setPicker] = useState(false)
   const [category, setCategory] = useState(initialCategory)
   const [description, setDescription] = useState('')
   const [phone, setPhone] = useState('')
@@ -87,6 +90,7 @@ export function ComplaintForm({ initialCategory = '' }) {
 
   const applySample = (sample) => {
     setLocation(sample.location)
+    setPin(null)
     setCategory(sample.category)
     setDescription(sample.description)
     setErrors({})
@@ -107,6 +111,7 @@ export function ComplaintForm({ initialCategory = '' }) {
     const cleanPhone = phone.replace(/\D/g, '')
     const payload = {
       location: location.trim(),
+      pin,
       category,
       description: description.trim(),
       phone: cleanPhone,
@@ -198,15 +203,28 @@ export function ComplaintForm({ initialCategory = '' }) {
               <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#11796E]" />
               <Input
                 id="complaint-location"
+                maxLength={120}
                 value={location}
                 onChange={(e) => {
                   setLocation(e.target.value)
+                  setPin(null)
                   if (errors.location) setErrors((p) => ({ ...p, location: '' }))
                 }}
                 placeholder="e.g., MG Road Junction, Sector 14"
                 className={cn('pl-9', errors.location && 'border-[#DC2626] focus:border-[#DC2626]')}
               />
             </div>
+            <button type="button" className="mt-2 flex items-center gap-2 text-sm font-semibold text-teal-800" onClick={() => setPicker(true)}>
+              <MapPin size={17} />{pin ? 'Change map pin' : 'Choose on map'}
+            </button>
+            {pin && <p className="text-xs text-slate-600">Pinned at {pin.lat.toFixed(5)}, {pin.lng.toFixed(5)}</p>}
+            {picker && <LocationPicker initial={pin} address={location} close={() => setPicker(false)}
+              confirm={(point, label) => {
+                setLocation(label)
+                setPin(point)
+                setPicker(false)
+                setErrors(old => ({ ...old, location: '' }))
+              }} />}
             {errors.location && (
               <p className="mt-1.5 text-xs font-medium text-[#DC2626]">{errors.location}</p>
             )}

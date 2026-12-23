@@ -29,7 +29,7 @@ function Findings({ data: d, mode }) {
       {b &&
         (mode === 'leak' ? (
           <details className={card}>
-            <summary>Reservoir outlook</summary>
+            <summary>JalSankalp AI · <span>Reservoir outlook</span></summary>
             <ReservoirResults balance={b} />
           </details>
         ) : (
@@ -37,7 +37,7 @@ function Findings({ data: d, mode }) {
         ))}
       {p && mode === 'dam' && (
         <details className={card}>
-          <summary>Pipeline assessment · {p.next}</summary>
+          <summary>AquaPulse · Pipeline assessment · {p.next}</summary>
           <PipelineResults analysis={p} />
         </details>
       )}
@@ -202,8 +202,9 @@ export function WaterPage() {
                   </span>
                 </div>
                 <p>
-                  Choose Pipeline leak to check pressure and flow, Dam shortage
-                  to forecast supply, or Combined emergency to assess both.
+                  <strong>JalSankalp AI</strong> forecasts reservoir supply.{' '}
+                  <strong>AquaPulse</strong> checks pressure and flow for possible
+                  leaks. Choose Combined emergency to see how a leak affects supply.
                 </p>
                 <p className="border-l-4 border-slate-300 pl-3 text-xs">
                   No live dam readings or control connections. For safety
@@ -227,7 +228,7 @@ export function WaterPage() {
                       }
                     >
                       {
-                        ['Dam shortage', 'Pipeline leak', 'Combined emergency'][
+                        ['JalSankalp AI · Dam shortage', 'AquaPulse · Pipeline leak', 'Combined emergency'][
                           i
                         ]
                       }
@@ -380,6 +381,9 @@ export function WaterPage() {
                     {r.decision || 'Unreviewed'}
                   </strong>
                   <p>{r.error || r.messages.at(-1)?.result?.reason}</p>
+                  {r.mail_status && <p role="status">Department email · {r.mail_status}</p>}
+                  {r.status === 'completed' && !r.decision && r.allowed === 1 &&
+                    <p>Approval emails a simulation notice to {r.evidence.traffic?.roads?.length ? 'Water and Traffic' : 'Water'}.</p>}
                   {checkedAt - Date.parse(r.payload.observed_at) > 3600000 && (
                     <p className="text-amber-800">
                       Historical readings · Refresh before approval

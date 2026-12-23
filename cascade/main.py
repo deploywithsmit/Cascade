@@ -15,7 +15,7 @@ from google import genai
 from google.genai import types
 from pydantic import Field
 
-from . import dam_cycle, twin
+from . import dam_cycle, twin, plan_mail
 from .agents import AgentError, plan
 from .bridge import ClusterPlan, snapshot
 from .controls import (
@@ -85,11 +85,23 @@ def create_app(
         reservoir_timer = asyncio.create_task(
             dam_cycle.worker(app, external=db_path is None)
         )
+        async def mail_worker():
+            while True:
+                if db_path is None:
+                    try:
+                        await asyncio.to_thread(plan_mail.deliver, app.state.ledger)
+                    except sqlite3.Error:
+                        logging.getLogger(__name__).warning("Department mail queue unavailable")
+                await asyncio.sleep(2)
+
+        notices = asyncio.create_task(mail_worker())
         timer = asyncio.create_task(sweep())
         try:
             yield
         finally:
             reservoir_timer.cancel()
+            notices.cancel()
+            await asyncio.gather(notices, return_exceptions=True)
             await asyncio.gather(reservoir_timer, return_exceptions=True)
             timer.cancel()
             await asyncio.gather(timer, return_exceptions=True)
@@ -123,7 +135,8 @@ def create_app(
     dam_cycle.mount(app, official, review)
     mount(app, official, write)
 
-    @app.get("/maps/config", dependencies=[Depends(official)])
+    # Public browser credential only. Restrict this key to the app's HTTP referrers.
+    @app.get("/maps/config")
     def maps_config():
         return {"browserKey": os.getenv("GOOGLE_MAPS_BROWSER_KEY", "").strip()}
 

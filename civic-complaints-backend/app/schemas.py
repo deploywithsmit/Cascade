@@ -16,6 +16,8 @@ class OTPResponse(BaseModel):
 
 class ComplaintCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
+    latitude: float | None = Field(None, ge=-90, le=90)
+    longitude: float | None = Field(None, ge=-180, le=180)
     area: str = Field(..., min_length=1, max_length=120)
     category: str = Field(..., min_length=1, max_length=80)
     description: str = Field(..., min_length=1, max_length=5000)

@@ -136,7 +136,7 @@ function Timeline({ incident: i }) {
               i.phase === 'Executing' &&
               next?.agent === 'coordinator' &&
               jobs.some((j) => !j.completed) && (
-                <p>Waiting for both completion reports before verification.</p>
+                <p>Waiting for department reports before verification.</p>
               )}
           </>
         )}
@@ -253,8 +253,8 @@ function Incident({ incident: i, act, busy }) {
               {mode === 'auto'
                 ? 'Local notices and simulated reports.'
                 : mode === 'manual'
-                  ? 'Open both tasks in the timeline after approval.'
-                  : 'Approval emails both configured recipients. Work waits for their responses.'}
+                  ? 'Open the assigned tasks in the timeline after approval.'
+                  : 'Approval emails ' + i.emailDepartments.join(' and ') + '. Work waits for a response.'}
             </small>
           </label>
         )}

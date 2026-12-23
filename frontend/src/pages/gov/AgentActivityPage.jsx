@@ -7,17 +7,21 @@ import { useCascade } from '@/context/useCascade'
 
 export function AgentActivityPage() {
   const { backendMode, syncing, agents, agentTimeline, runAgentDiagnostic } = useCascade()
+  const ordered = [...agents].sort((a, b) =>
+    Number(b.id === 'water-agent') - Number(a.id === 'water-agent')
+  )
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4">
         <div>
           <h2 className="text-base sm:text-lg font-bold text-gray-900">
-            Cascade Agentic AI
+            Water Agentic AI modules
           </h2>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Review each specialist’s status, tool calls and activity.
-          </p>
+          <div className="mt-2 flex flex-wrap gap-x-8 gap-y-2 text-sm text-slate-600">
+            <p><strong className="block text-lg text-teal-800">JalSankalp AI</strong>Dam storage and supply forecasts</p>
+            <p><strong className="block text-lg text-teal-800">AquaPulse</strong>Pipeline leaks and water loss</p>
+          </div>
         </div>
         <div className="flex items-center gap-2 text-xs font-medium text-[#11796E] bg-[#E8F5F2] px-3 py-1.5 rounded-lg">
           <Bot className="h-4 w-4" />
@@ -27,9 +31,8 @@ export function AgentActivityPage() {
 
       <DemoNoticeBanner text={backendMode === 'fastapi' ? 'Sync reads the latest task and tool logs. Start a new planning run from Cluster Details.' : 'Demo Agentic AI activity'} />
 
-      {/* Four Agent Cards */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {agents.map((agent) => (
+        {ordered.map((agent) => (
           <AgentCard
             key={agent.id}
             agent={agent}

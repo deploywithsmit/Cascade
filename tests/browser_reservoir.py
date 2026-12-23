@@ -52,7 +52,8 @@ with (
     page.wait_for_url("**/gov/overview")
     page.locator('a[href="/gov/water"]').first.click()
     page.get_by_role("button", name="15-day dam operations").click()
-    page.get_by_role("button", name="Train all dams").click()
+    page.get_by_role('button', name='Run Dam Simulation', exact=True).wait_for()
+    page.get_by_role("button", name="Simulate All Dams").click()
     page.get_by_label("Decision note", exact=False).fill(
         "Verify all limits", timeout=22000
     )

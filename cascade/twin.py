@@ -438,6 +438,8 @@ def deliver_mail(db, task, d, *, report=False):
         address = (
             os.getenv(dept.upper() + "_EMAIL") or dept.lower() + "@cascade.example"
         )
+        if dept not in email_departments(d):
+            continue
         if mode == "smtp":
             address = os.environ[dept.upper() + "_EMAIL"]
             office = os.environ["SMTP_USER"]
@@ -928,12 +930,19 @@ def task_origin():
     return os.getenv("CASCADE_PUBLIC_URL", "").strip().rstrip("/") or local_origin()
 
 
-def smtp_ready():
+def email_departments(details):
+    if details["name"] in ("Residential shortage", "Excess supply", "Pump failure", "Demand surge"):
+        return ["Water"]
+    if details["name"] == "Repair congestion":
+        return ["Traffic"]
+    return ["Traffic", "Water"]
+
+
+def smtp_ready(details):
     return bool(
         os.getenv("SMTP_USER")
         and os.getenv("SMTP_PASSWORD")
-        and os.getenv("TRAFFIC_EMAIL")
-        and os.getenv("WATER_EMAIL")
+        and all(os.getenv(d.upper() + "_EMAIL") for d in email_departments(details))
         and (task_origin() == local_origin() or task_origin().startswith("https://"))
     )
 
@@ -946,7 +955,7 @@ def send_notices(log, task):
                 (task, dept),
             ).fetchone()
         if not row:
-            return
+            continue
         try:
             user = os.environ["SMTP_USER"]
             with smtplib.SMTP_SSL(
@@ -1143,7 +1152,8 @@ def mount(app, official, write, review):
                             (row["id"],),
                         )
                     ],
-                    "smtpReady": smtp_ready(),
+                    "smtpReady": smtp_ready(json.loads(row["details"])),
+                    "emailDepartments": email_departments(json.loads(row["details"])),
                     "serverTime": int(datetime.now(UTC).timestamp()),
                     "mail": []
                     if json.loads(row["details"]).get("dispatch") == "smtp"
@@ -1260,7 +1270,7 @@ def mount(app, official, write, review):
                 record = db.execute(
                     "SELECT details FROM exercises WHERE id=?", (task,)
                 ).fetchone()
-                if mode == "smtp" and not smtp_ready():
+                if mode == "smtp" and not smtp_ready(json.loads(record[0])):
                     raise HTTPException(
                         409,
                         "Check SMTP credentials, department addresses and any optional HTTPS override",

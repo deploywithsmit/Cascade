@@ -309,7 +309,9 @@ def mount(app, official, write):
         log = app.state.ledger
         with log.connect() as db:
             rows = db.execute(
-                """SELECT w.*,v.officer_session,t.status,t.started_at,t.error,coalesce(i.action,d.decision) decision,d.note,d.decided_at FROM water_runs w JOIN tasks t ON t.id=w.task_id LEFT JOIN decisions d ON d.task_id=t.id LEFT JOIN interventions i ON i.task_id=t.id LEFT JOIN reviewers v ON v.task_id=t.id ORDER BY w.rowid DESC LIMIT ? OFFSET ?""",
+                """SELECT w.*,v.officer_session,t.status,t.started_at,t.error,coalesce(i.action,d.decision) decision,d.note,d.decided_at,
+                (SELECT group_concat(department || ' · ' || status || ' · ' || updated || ' UTC', ' / ') FROM plan_mail WHERE task_id=w.task_id) mail_status
+                FROM water_runs w JOIN tasks t ON t.id=w.task_id LEFT JOIN decisions d ON d.task_id=t.id LEFT JOIN interventions i ON i.task_id=t.id LEFT JOIN reviewers v ON v.task_id=t.id ORDER BY w.rowid DESC LIMIT ? OFFSET ?""",
                 (limit, offset),
             ).fetchall()
             incidents = [

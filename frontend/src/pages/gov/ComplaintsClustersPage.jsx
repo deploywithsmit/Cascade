@@ -3,6 +3,10 @@ import { useSearchParams } from 'react-router-dom'
 import { Calendar, CheckCircle2, Layers, MapPin, ShieldCheck } from 'lucide-react'
 import { FilterDropdown } from '@/components/common/FilterDropdown'
 import { PlanForm } from '@/components/dashboard/PlanForm'
+function PinLink({ pin }) {
+  return <a className="text-teal-800 underline" target="_blank" rel="noreferrer"
+    href={`https://www.google.com/maps/search/?api=1&query=${pin.lat},${pin.lng}`}>Open issue pin in Google Maps</a>
+}
 import { apiClient } from '@/services/api'
 import { Modal } from '@/components/common/Modal'
 import { SearchBar } from '@/components/common/SearchBar'
@@ -219,6 +223,7 @@ export function ComplaintsClustersPage() {
                 Citizen Description
               </p>
               <p className="text-gray-800 leading-relaxed">{selectedComplaint.description}</p>
+              {selectedComplaint.pin && <PinLink pin={selectedComplaint.pin} />}
               <p className="flex items-center gap-1.5 text-xs text-gray-500 pt-1">
                 <Calendar className="h-3.5 w-3.5" />
                 Submitted {formatDateTime(selectedComplaint.submittedAt)}
@@ -325,6 +330,7 @@ export function ComplaintsClustersPage() {
                         <span className="text-gray-400">{formatDateTime(cmp.submittedAt)}</span>
                       </div>
                       <p className="text-gray-700">{cmp.description}</p>
+                      {cmp.pin && <PinLink pin={cmp.pin} />}
                     </div>
                   ))}
                 </div>

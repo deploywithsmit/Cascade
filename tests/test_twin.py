@@ -84,11 +84,9 @@ def test_exercises(tmp_path, monkeypatch):
             assert c.post(base + "/approve").status_code == 200
             assert c.post(base + "/approve").status_code == 409
             notices = c.get("/twin").json()["incident"]["mail"]
-            assert len(notices) == 2
-            assert {m["to"] for m in notices} == {
-                "traffic@cascade.example",
-                "water@cascade.example",
-            }
+            expected = {"water"} if k in (2, 3, 4, 5) else {"traffic"} if k == 7 else {"traffic","water"}
+            assert len(notices) == len(expected)
+            assert {m["to"] for m in notices} == {f"{dept}@cascade.example" for dept in expected}
             assert all(key in m["body"] and not m["report"] for m in notices)
             for n in range(len(d["plan"])):
                 tick(app.state.ledger)
@@ -117,7 +115,7 @@ def test_exercises(tmp_path, monkeypatch):
             reports = [
                 m for m in c.get("/twin").json()["incident"]["mail"] if m["report"]
             ]
-            assert len(reports) == 2
+            assert len(reports) == len(expected)
             assert all(
                 "In-Reply-To:" in m["eml"] and "Before → verified" in m["body"]
                 for m in reports
@@ -136,7 +134,8 @@ def test_exercises(tmp_path, monkeypatch):
                 "Reset",
             ]
             assert detail["details"]["history"] == live["details"]["history"]
-            assert len(detail["mail"]) == 4
+            assert len(detail["mail"]) == 2 * len(expected)
+            assert {m["department"].lower() for m in detail["mail"]} == expected
             with app.state.ledger.connect() as db:
                 db.execute("DELETE FROM quotas")
         app.state.gemini = None

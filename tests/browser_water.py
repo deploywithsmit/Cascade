@@ -27,7 +27,7 @@ with sync_playwright() as p:
             page.get_by_text(
                 "70 L/s · 252 m³ estimated loss", exact=True
             ).first.wait_for()
-            page.get_by_text("Reservoir outlook", exact=True).first.click()
+            page.locator("summary").filter(has_text="JalSankalp AI · Reservoir outlook").first.click()
         page.get_by_text("Closing usable storage", exact=False).first.wait_for()
         page.get_by_role("button", name="Drought", exact=False).click()
         assert page.locator("meter:visible").count() == 4

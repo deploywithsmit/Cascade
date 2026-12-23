@@ -14,6 +14,7 @@ export function mapComplaint(c) {
     id: 'CMP-' + c.id,
     number: c.id,
     location: c.area,
+    pin: c.pin,
     category: c.category,
     description: c.description,
     submittedAt: utc(c.created_at),
@@ -56,10 +57,12 @@ function recommendation(task) {
           ? 'Rejected'
           : 'AI Proposed',
     decisionNote: task.note,
+    mailStatus: task.mail_status,
+    emailDepartments: task.email_departments,
     riskLevel: plan.cascade_risk ? 'Predicted Risk' : 'Normal Dependency',
     recommendedAction: plan.combined_plan.map((s) => agentName(s.agent) + ': ' + steps[s.agent]).join(' · '),
     reason: plan.explanation,
-    affectedServices: ['Traffic', 'Water', 'Civic'],
+    affectedServices: plan.combined_plan.map(s => names[s.agent]),
     predictedImpact: {
       trafficDelayChange: steps.traffic,
       civicSlaImpact: steps['civic-complaints'],
@@ -168,6 +171,11 @@ function graphView(graph, rec, clusters, preview) {
 export function dashboard({ reports, groups, tasks, graph, activity, water }, selected, preview) {
   const complaints = reports.map(mapComplaint)
   const recommendations = tasks.filter((t) => t.result).map((t) => recommendation(t))
+  for (const rec of recommendations) {
+    if (rec.steps.water && groups.some(g => 'CLU-' + g.id === rec.clusterId && g.category.toLowerCase() === 'traffic')) {
+      rec.scopeWarning = 'This earlier traffic plan includes water work. Generate a new plan from the traffic complaint before approving.'
+    }
+  }
   const active = recommendations.find((r) => r.id === selected) || recommendations[0]
   const pending = recommendations.filter(
     (r) => r.status === 'AI Proposed' && r.riskLevel === 'Predicted Risk',
@@ -184,6 +192,7 @@ export function dashboard({ reports, groups, tasks, graph, activity, water }, se
       firstReportedAt: utc(c.first_seen),
       lastReportedAt: utc(c.last_seen),
       summary: members[0]?.description || c.category,
+      pin: members[0]?.pin,
       riskStatus:
         members.length && members.every((r) => r.status === 'Resolved')
           ? 'Resolved'

@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import LargeBinary, Boolean, Column, DateTime, Integer, String, Text
+from sqlalchemy import LargeBinary, Boolean, Column, DateTime, Integer, String, Text, Float, ForeignKey
 
 from app.database import Base
 
@@ -7,6 +7,13 @@ from app.database import Base
 def utcnow() -> datetime:
     """Return current UTC time as a naive datetime for consistent SQLite storage/comparison."""
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+class ComplaintPin(Base):
+    __tablename__ = "complaint_pins"
+    complaint_id = Column(Integer, ForeignKey("complaints.id", ondelete="CASCADE"), primary_key=True)
+    latitude = Column(Float, nullable=False)
+    longitude = Column(Float, nullable=False)
 
 
 class Complaint(Base):

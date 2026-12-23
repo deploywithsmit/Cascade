@@ -302,7 +302,7 @@ Open **Dam & pipeline planning → 15-day dam operations**. This advisory workfl
 
 ### Local walkthrough
 
-1. Choose **Run training cycle** and wait for the worker to calculate the plan. This is an isolated synthetic example with simulated mail, live weather for Pune dams and no Gemini charges.
+1. Choose **Run Dam Simulation** and wait for the worker to calculate the plan. This is an isolated synthetic example with simulated mail, live weather for Pune dams and no Gemini charges.
 2. Read the proposed reduction, rationale and daily balances. Switch the graph between Storage, Distribution, Temperature and Evaporation. Choose a day below the graph to see its temperature, evaporation, humidity, wind, rainfall and risk. Expand **Water balance** for all volumes including shortage and overflow. Open **Weather, calculations and alternatives** to inspect the assumptions.
 3. Enter a decision note. **Request changes** recalculates a new revision using your minimum conservation percentage. Gemini also receives the note in external mode. Review the new version before approving. **Reject plan** closes the proposal. **Approve plan** starts daily monitoring.
 4. In training, use **Simulate unexpected storage drop** to see a hold. A real exception requires a fresh department report and a new officer decision.
@@ -310,7 +310,7 @@ Open **Dam & pipeline planning → 15-day dam operations**. This advisory workfl
 
 ### Pune reservoir coverage
 
-The [Khadakwasla project summary](https://www.mpcb.gov.in/sites/default/files/public_hearing/exe_summary/2025-01/Executive_Summary_English_08012025.pdf#page=3) lists Khadakwasla, Panshet, Varasgaon and Temghar. The comparison table uses its published capacities for reference only. [Temghar map position](https://www.mahahp.gov.in/images/Publication%2001072019%20onwards/DSR_2021-22/ADHSR_2021-22_PUNE_REGION.pdf#page=55) is approximate. Use the department report for actual measurements and coordinates. Select a dam to inspect its cycles. Train all dams creates four independent synthetic plans with local forecasts and no live emails. Training data never populates the department comparison.
+The [Khadakwasla project summary](https://www.mpcb.gov.in/sites/default/files/public_hearing/exe_summary/2025-01/Executive_Summary_English_08012025.pdf#page=3) lists Khadakwasla, Panshet, Varasgaon and Temghar. The comparison table uses its published capacities for reference only. [Temghar map position](https://www.mahahp.gov.in/images/Publication%2001072019%20onwards/DSR_2021-22/ADHSR_2021-22_PUNE_REGION.pdf#page=55) is approximate. Use the department report for actual measurements and coordinates. Select a dam to inspect its cycles. Simulate All Dams creates four independent synthetic plans with local forecasts and no live emails. Training data never populates the department comparison.
 
 ### Connecting department reservoirs
 

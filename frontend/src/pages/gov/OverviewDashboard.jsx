@@ -128,7 +128,7 @@ export function OverviewDashboard() {
                     />
                   </div>
                   <p className="text-xs text-gray-600 leading-relaxed">
-                    {live ? primaryRecommendation.steps?.water || 'Awaiting a water proposal' : 'MG Road 400mm Valve Repair & Underpass Drainage'}
+                    {live ? primaryRecommendation.steps?.water || 'No water action requested' : 'MG Road 400mm Valve Repair & Underpass Drainage'}
                   </p>
                 </div>
 

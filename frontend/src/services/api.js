@@ -53,6 +53,8 @@ export async function submitReport(payload) {
   const fields = {
     device_id: device,
     area: payload.location,
+    latitude: payload.pin?.lat,
+    longitude: payload.pin?.lng,
     category: payload.category,
     description: payload.description,
     phone: payload.phone || undefined,
@@ -62,7 +64,7 @@ export async function submitReport(payload) {
   try {
     if (payload.photoFile) {
       const form = new FormData()
-      for (const [key, value] of Object.entries(fields)) if (value) form.append(key, value)
+      for (const [key, value] of Object.entries(fields)) if (value != null) form.append(key, value)
       form.append('photo', payload.photoFile)
       data = await apiClient.post('/civic/complaints/with-photo', form)
     } else {

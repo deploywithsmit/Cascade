@@ -89,6 +89,10 @@ class Ledger:
                 );
             """)
 
+            db.execute("""CREATE TABLE IF NOT EXISTS plan_mail(
+                task_id TEXT REFERENCES tasks(id), department TEXT, subject TEXT, body TEXT,
+                status TEXT DEFAULT 'queued', updated TEXT DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY(task_id,department))""")
             db.executescript(SCHEMA)
             from .twin import SCHEMA as demo_schema
 
@@ -138,6 +142,19 @@ class Ledger:
 
     def decide(self, task_id, decision, note, actor):
         with self.connect() as db:
+            if decision == "approve":
+                row = db.execute(
+                    "SELECT snapshot, result FROM snapshots JOIN tasks ON tasks.id=snapshots.task_id "
+                    "WHERE task_id=? AND cluster_id IS NOT NULL AND status='completed'",
+                    (task_id,),
+                ).fetchone()
+                if row:
+                    clusters = json.loads(row["snapshot"])["clusters"]
+                    steps = json.loads(row["result"])["combined_plan"]
+                    if clusters and all(c["category"].casefold() == "traffic" for c in clusters) and any(
+                        step["agent"] == "water" for step in steps
+                    ):
+                        return False
             changed = (
                 db.execute(
                     """INSERT OR IGNORE INTO decisions(task_id, decision, note)
@@ -149,6 +166,9 @@ class Ledger:
 
             if changed:
                 db.execute("INSERT INTO reviewers VALUES(?,?)", (task_id, actor))
+                if decision == "approve":
+                    from .plan_mail import enqueue
+                    enqueue(db, task_id)
             return changed
 
     def public_plan(self, cluster_id):
@@ -168,7 +188,8 @@ class Ledger:
         return None
 
     def tasks(self, task_id=None, limit=100, offset=0):
-        sql = """SELECT t.*, coalesce(i.action,d.decision) decision, d.note, d.decided_at, s.cluster_id, s.snapshot, p.projection, stage.agent AS last_agent
+        sql = """SELECT t.*, coalesce(i.action,d.decision) decision, d.note, d.decided_at, s.cluster_id, s.snapshot, p.projection, stage.agent AS last_agent,
+                 (SELECT group_concat(department || ' · ' || status || ' · ' || updated || ' UTC', ' / ') FROM plan_mail WHERE task_id=t.id) mail_status
                  FROM tasks t LEFT JOIN interventions i ON i.task_id=t.id LEFT JOIN task_stage stage ON stage.task_id=t.id LEFT JOIN decisions d ON t.id=d.task_id
                  LEFT JOIN projections p ON t.id=p.task_id LEFT JOIN snapshots s ON t.id=s.task_id"""
         params = []
@@ -182,9 +203,13 @@ class Ledger:
                 sql + " ORDER BY t.rowid DESC LIMIT ? OFFSET ?",
                 [*params, limit, offset],
             ).fetchall()
+        from .plan_mail import recipients
         return [
             {
                 **row,
+                "email_departments": [
+                    name.title() for name in recipients(json.loads(row["snapshot"]), json.loads(row["result"]))
+                ] if row["snapshot"] and row["result"] else [],
                 "result": json.loads(row["result"] or "null"),
                 "snapshot": json.loads(row["snapshot"] or "null"),
                 "projection": json.loads(row["projection"] or "null"),

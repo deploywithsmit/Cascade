@@ -42,7 +42,7 @@ const links = [
     'water',
     'Water',
     Droplets,
-    'Compare reservoir forecasts and investigate pipeline losses.',
+    'JalSankalp AI for reservoir forecasts and AquaPulse for pipeline leaks.',
   ],
   [
     'dependencies',

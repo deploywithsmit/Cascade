@@ -11,6 +11,7 @@ from .planning import PlanRequest, Record, Traffic, Water
 
 class ClusterPlan(Record):
     cluster_id: int = Field(gt=0)
+    traffic_support: bool = False
     traffic: Traffic
     water: Water
     objective: str = Field(
@@ -31,8 +32,22 @@ def snapshot(request: ClusterPlan) -> PlanRequest:
             )
         response.raise_for_status()
         data = response.json()
+        if data["clusters"] and all(
+            c["category"].casefold() == "traffic" for c in data["clusters"]
+        ):
+            if request.water.leak != "none" or request.water.affected_households:
+                raise HTTPException(422, "Traffic complaints cannot authorize water work. Report a leak separately.")
+            incident = "Reported road accident" if data.get("accident_reported") else "Traffic complaint"
+            return PlanRequest(
+                **request.model_dump(exclude={"cluster_id", "objective", "traffic_support"}),
+                area=data["area"], clusters=data["clusters"],
+                objective=f"{incident}. Assess traffic immediately, preserve emergency access and coordinate civic verification.",
+            )
+        support = request.traffic_support and any(c["category"].lower() == "water" for c in data["clusters"])
         return PlanRequest(
-            **request.model_dump(exclude={"cluster_id"}),
+            **request.model_dump(exclude={"cluster_id", "traffic_support", "objective"}),
+            traffic_support=support,
+            objective=("Water incident requiring traffic management and emergency access." if support else request.objective),
             area=data["area"],
             clusters=data["clusters"],
         )

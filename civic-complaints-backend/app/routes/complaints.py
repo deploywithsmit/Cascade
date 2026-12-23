@@ -25,6 +25,7 @@ from app.database import get_db
 from app.models import Cluster, Complaint, ComplaintState, Evidence, utcnow
 from app.schemas import ComplaintCreate, ComplaintSubmitResponse
 from app.services.clustering import assign_to_cluster, normalize_area
+from app.models import ComplaintPin
 from app.services.otp import verify_otp
 from app.services.rate_limiter import check_and_log_rate_limit
 
@@ -53,6 +54,8 @@ def submit_complaint(
 
 
 def save_complaint(payload, request, db, evidence=None):
+    if (payload.latitude is None) != (payload.longitude is None):
+        raise HTTPException(422, "Both pin coordinates are required.")
     now = utcnow()
     client_ip = _extract_client_ip(request)
     device_id = payload.device_id.strip()
@@ -82,6 +85,9 @@ def save_complaint(payload, request, db, evidence=None):
     if evidence is not None:
         db.add(evidence)
     db.add(complaint)
+    if payload.latitude is not None:
+        db.flush()
+        db.add(ComplaintPin(complaint_id=complaint.id, latitude=payload.latitude, longitude=payload.longitude))
 
     cluster, is_duplicate = assign_to_cluster(
         db,
@@ -124,6 +130,8 @@ def with_photo(
     request: Request,
     photo: UploadFile,
     area: str = Form(min_length=1, max_length=120),
+    latitude: float | None = Form(None),
+    longitude: float | None = Form(None),
     category: str = Form(min_length=1, max_length=80),
     description: str = Form(min_length=1, max_length=5000),
     device_id: str = Form(min_length=1, max_length=120),
@@ -134,6 +142,8 @@ def with_photo(
     try:
         payload = ComplaintCreate(
             area=area,
+            latitude=latitude,
+            longitude=longitude,
             category=category,
             description=description,
             device_id=device_id,
@@ -200,7 +210,11 @@ def reports(
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
 ):
-    return report_rows(db, limit, offset)
+    rows = report_rows(db, limit, offset)
+    by_id = {r["id"]: r for r in rows}
+    for pin in db.query(ComplaintPin).filter(ComplaintPin.complaint_id.in_(list(by_id))):
+        by_id[pin.complaint_id]["pin"] = {"lat": pin.latitude, "lng": pin.longitude}
+    return rows
 
 
 @router.get("/{complaint_id}")

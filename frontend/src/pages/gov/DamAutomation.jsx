@@ -273,7 +273,7 @@ export function DamAutomation() {
       )}
       <div className="studio-split">
         <section className="water-sheet min-w-0 space-y-3">
-          <h2>Pune reservoirs · 15-day operations</h2>
+          <h2>JalSankalp AI · Pune reservoirs</h2>
           {data && (
             <>
               <p>Select a dam to see its forecast, approval and audit log.</p>
@@ -401,14 +401,14 @@ export function DamAutomation() {
                       send('demo?dam=' + encodeURIComponent(active))
                     }
                   >
-                    Run training cycle
+                    Run Dam Simulation
                   </Button>
                   <Button
                     variant="outline"
                     disabled={busy}
                     onClick={() => send('demo?all_dams=true')}
                   >
-                    Train all dams
+                    Simulate All Dams
                   </Button>
                 </div>
                 <p className="text-xs">

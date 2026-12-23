@@ -46,6 +46,9 @@ export function AgentCard({ agent, onRunDiagnostic }) {
               </div>
               <div>
                 <h3 className="text-base font-bold text-gray-900">{agent.name}</h3>
+                {agent.id === 'water-agent' && (
+                  <p className="text-sm font-semibold text-teal-800">JalSankalp AI &amp; AquaPulse</p>
+                )}
                 <p className="text-xs text-gray-500">{agent.role}</p>
               </div>
             </div>
