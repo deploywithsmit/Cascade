@@ -60,10 +60,10 @@ export function DependencyMapPage() {
       <div className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base sm:text-lg font-bold text-gray-900">
-            Service Dependency &amp; Cascade Risk Graph
+            Service dependencies
           </h2>
           <p className="text-xs text-gray-500 mt-0.5">
-            {live ? summary || (area ? 'Explore a flexible '+action.replaceAll('_',' ')+' at '+area+'.' : 'Report an issue to simulate timing for a local action.') : 'Visualizing how water repairs and drainage impact traffic corridors and civic response times.'}
+            {live ? summary || (area ? 'Compare timing for '+action.replaceAll('_',' ')+' at '+area+'.' : 'Report an issue to simulate timing for a local action.') : 'Visualizing how water repairs and drainage impact traffic corridors and civic response times.'}
           </p>
         </div>
 
@@ -94,36 +94,9 @@ export function DependencyMapPage() {
         </div>
       </div>
 
-      {/* Legend Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs">
-        <div className="flex flex-wrap items-center gap-5">
-          <span className="font-semibold text-gray-700">Graph Legend:</span>
-          <span className="inline-flex items-center gap-2 text-gray-700">
-            <span className="h-0.5 w-6 bg-[#6B7280] inline-block" />
-            Normal Dependency
-          </span>
-          <span className="inline-flex items-center gap-2 text-[#DC2626] font-medium">
-            <span className="h-0.5 w-6 border-t-2 border-dashed border-[#DC2626] inline-block" />
-            Predicted Risk
-          </span>
-          <span className="inline-flex items-center gap-2 text-[#DC2626] font-semibold">
-            <span className="h-1 w-6 bg-[#DC2626] rounded-full inline-block" />
-            Critical Impact
-          </span>
-          <span className="inline-flex items-center gap-2 text-[#11796E] font-medium">
-            <span className="h-0.5 w-6 bg-[#11796E] inline-block" />
-            Mitigated Dependency
-          </span>
-        </div>
-
-        <span className="text-[11px] text-gray-500">
-          Main Services: Water • Traffic • Civic Complaints
-        </span>
-      </div>
-
       {/* Desktop Split: Main Dependency Graph + Right-Side AI Recommendation Drawer */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 items-start">
-        <div className="xl:col-span-8">
+        <div className="min-w-0 xl:col-span-8">
           <DependencyGraph
             graphData={dependencyGraph}
             recommendations={recommendations}

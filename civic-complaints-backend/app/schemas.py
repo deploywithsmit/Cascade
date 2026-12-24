@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -21,10 +21,10 @@ class ComplaintCreate(BaseModel):
     area: str = Field(..., min_length=1, max_length=120)
     category: str = Field(..., min_length=1, max_length=80)
     description: str = Field(..., min_length=1, max_length=5000)
-    photo_url: Optional[str] = Field(default=None, max_length=500)
-    phone: Optional[str] = Field(default=None, max_length=30)
+    photo_url: str | None = Field(default=None, max_length=500)
+    phone: str | None = Field(default=None, max_length=30)
     device_id: str = Field(..., min_length=1, max_length=120)
-    otp_code: Optional[str] = Field(
+    otp_code: str | None = Field(
         default=None,
         min_length=6,
         max_length=6,
@@ -39,8 +39,8 @@ class ComplaintOut(BaseModel):
     area: str
     category: str
     description: str
-    photo_url: Optional[str]
-    phone: Optional[str]
+    photo_url: str | None
+    phone: str | None
     device_id: str
     ip: str
     verified: bool

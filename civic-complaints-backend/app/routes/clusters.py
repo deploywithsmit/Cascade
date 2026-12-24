@@ -1,4 +1,3 @@
-from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func
@@ -9,20 +8,22 @@ from app.models import Cluster, Complaint, ComplaintState
 from app.schemas import ClusterComplaintsResponse, ClusterOut
 from app.services.clustering import normalize_area
 
+db_dependency = Depends(get_db)
+
 router = APIRouter(prefix="/clusters", tags=["Clusters"])
 
 
 @router.get("", response_model=list[ClusterOut])
 def list_clusters(
-    area: Optional[str] = Query(
+    area: str | None = Query(
         default=None, description="Filter by area (case-insensitive)"
     ),
-    category: Optional[str] = Query(
+    category: str | None = Query(
         default=None, description="Filter by category (case-insensitive)"
     ),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-    db: Session = Depends(get_db),
+    db: Session = db_dependency,
 ) -> list[Cluster]:
     """List complaint clusters ordered by most recently seen."""
     query = db.query(Cluster)
@@ -41,7 +42,7 @@ def list_clusters(
 
 
 @router.get("/{cluster_id}", response_model=ClusterOut)
-def get_cluster(cluster_id: int, db: Session = Depends(get_db)):
+def get_cluster(cluster_id: int, db: Session = db_dependency):
     cluster = db.get(Cluster, cluster_id)
     if not cluster:
         raise HTTPException(404, "No such cluster.")
@@ -51,7 +52,7 @@ def get_cluster(cluster_id: int, db: Session = Depends(get_db)):
 @router.get("/{cluster_id}/complaints", response_model=ClusterComplaintsResponse)
 def get_cluster_complaints(
     cluster_id: int,
-    db: Session = Depends(get_db),
+    db: Session = db_dependency,
 ) -> ClusterComplaintsResponse:
     """View a specific cluster and all complaints belonging to it."""
     cluster = db.query(Cluster).filter(Cluster.id == cluster_id).first()
@@ -77,7 +78,7 @@ def get_cluster_complaints(
 
 
 @router.get("/{cluster_id}/active")
-def active_clusters(cluster_id: int, db: Session = Depends(get_db)):
+def active_clusters(cluster_id: int, db: Session = db_dependency):
     """Only unresolved counts for the selected area cross the planner boundary."""
     selected = db.get(Cluster, cluster_id)
     if selected is None:

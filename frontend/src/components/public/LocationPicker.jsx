@@ -18,6 +18,8 @@ export function LocationPicker({ initial, address, close, confirm }) {
   const [point, setPoint] = useState(initial)
   const [label, setLabel] = useState(address)
   const searchId = useRef(0)
+  const timerRef = useRef()
+  const [highlight, setHighlight] = useState(-1)
   const revision = useRef(0)
 
   useEffect(() => {
@@ -33,6 +35,7 @@ export function LocationPicker({ initial, address, close, confirm }) {
       setMessage('')
       if (!controller.current?.geocoder) return
       timer = setTimeout(async () => {
+        if (id !== revision.current) return
         try {
           const { results } = await controller.current.geocoder.geocode({ location: pos })
           if (active && id === revision.current) setLabel(results[0].formatted_address.slice(0, 120))
@@ -69,7 +72,7 @@ export function LocationPicker({ initial, address, close, confirm }) {
       host.current.append(canvas)
       const googleMap = new sdk.Map(canvas, { center: start, zoom: initial ? 17 : 13,
         gestureHandling: 'greedy', disableDefaultUI: true, zoomControl: true, clickableIcons: false })
-      controller.current = { geocoder: new Geocoder(), go: pos => {
+      controller.current = { sdk, geocoder: new Geocoder(), go: pos => {
         googleMap.setCenter(pos)
         googleMap.setZoom(17)
         moved(pos)
@@ -80,8 +83,13 @@ export function LocationPicker({ initial, address, close, confirm }) {
       })
       setMode('Google Maps')
     }
+    function cancelSearchOnUnmount() {
+      clearTimeout(timerRef.current)
+      searchId.current++
+    }
     setup().catch(alternative)
     return () => {
+      cancelSearchOnUnmount()
       active = false
       clearTimeout(timer)
       if (fallback) map.remove()
@@ -90,40 +98,136 @@ export function LocationPicker({ initial, address, close, confirm }) {
     }
   }, [initial])
 
-  async function search() {
-    const id = ++searchId.current
+  function cancelSearch() {
+    clearTimeout(timerRef.current)
+    searchId.current++
+    setMatches([])
+    setHighlight(-1)
+    setMessage('')
+  }
+  function edit(value) {
+    cancelSearch()
+    revision.current++
+    setPoint(null)
+    setLabel('')
+    setQuery(value)
+    if (value.trim().length >= 3)
+      timerRef.current = setTimeout(() => search(value.trim()), 400)
+  }
+  async function search(input) {
+    cancelSearch()
+    const id = searchId.current
+    const map = controller.current
+    if (!map?.geocoder || !input) return
     setMessage('Searching…')
     try {
-      const {results} = await controller.current.geocoder.geocode({
-        address: query.trim(), componentRestrictions: {country:'IN'}
-      })
+      let rows = []
+      if (!map.noPlaces) {
+        try {
+          const { AutocompleteSuggestion } = await map.sdk.importLibrary('places')
+          if (id !== searchId.current) return
+          const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions({
+            input, includedRegionCodes: ['in'],
+          })
+          rows = suggestions.map(s => s.placePrediction).filter(Boolean).map(p => ({
+            prediction: p, place_id: p.placeId, formatted_address: p.text.toString(),
+          }))
+        } catch {
+          map.noPlaces = true
+        }
+      }
       if (id !== searchId.current) return
-      setMatches(results.slice(0,4))
-      setMessage(results.length ? '' : 'No matches. Try a nearby landmark.')
+      if (!rows.length) {
+        const { results } = await map.geocoder.geocode({
+          address: input, componentRestrictions: {country:'IN'}
+        })
+        rows = results
+      }
+      if (id !== searchId.current) return
+      setMatches(rows.slice(0,5))
+      setMessage(rows.length ? 'Select a place to move the pin.' : 'No matches. Try a nearby landmark.')
+    } catch (err) {
+      if (id === searchId.current) setMessage(String(err).includes('ZERO_RESULTS')
+        ? 'No matches. Try a nearby landmark.' : 'Address search unavailable. Move the map or use GPS.')
+    }
+  }
+  async function choose(row) {
+    cancelSearch()
+    const id = searchId.current
+    const map = controller.current
+    setMessage('Finding place…')
+    try {
+      let location = row.geometry?.location
+      if (row.prediction) {
+        const place = row.prediction.toPlace()
+        try {
+          await place.fetchFields({fields: ['location']})
+          location = place.location
+        } catch {
+          if (id !== searchId.current) return
+          location = (await map.geocoder.geocode({placeId:row.place_id})).results[0].geometry.location
+        }
+      }
+      if (id !== searchId.current) return
+      map.go(location.toJSON())
+      revision.current++
+      setQuery(row.formatted_address)
+      setLabel(row.formatted_address.slice(0,120))
     } catch {
-      if (id === searchId.current) setMessage('Address search unavailable. Move the map or use GPS.')
+      if (id === searchId.current) setMessage('Could not locate this place. Try another result.')
+    }
+  }
+  function navigate(e) {
+    if (e.nativeEvent.isComposing) return
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      if (matches[highlight]) choose(matches[highlight])
+      else search(query.trim())
+    } else if (matches.length && ['ArrowUp','ArrowDown'].includes(e.key)) {
+      e.preventDefault()
+      const next = e.key === 'ArrowDown' ? (highlight+1)%matches.length :
+        highlight <= 0 ? matches.length-1 : highlight-1
+      setHighlight(next)
+      document.getElementById('location-'+next)?.scrollIntoView({block:'nearest'})
     }
   }
   function locate() {
+    cancelSearch()
     const fail = () => setMessage('Location unavailable. Allow location access or move the map.')
     if (!navigator.geolocation) return fail()
+    cancelSearch()
+    const id = searchId.current
     setMessage('Finding your location…')
     navigator.geolocation.getCurrentPosition(({coords}) => {
+      if (id !== searchId.current) return
       controller.current?.go({lat:coords.latitude,lng:coords.longitude})
-    }, fail, {enableHighAccuracy:true, timeout:10000})
+    }, () => { if (id === searchId.current) fail() }, {enableHighAccuracy:true, timeout:10000})
   }
   return <Modal open onOpenChange={v => !v && close()} title="Choose issue location"
     description="Tap a road or drag the map under the pin. Only confirm the incident site."
     className="p-4 gap-3">
-    {mode === 'Google Maps' && <div>
+    {mode === 'Google Maps' && <div className="relative z-10" onBlur={e => {if (!e.currentTarget.contains(e.relatedTarget)) cancelSearch()}}>
       <div className="flex gap-2">
         <Input aria-label="Search places" placeholder="Search street, area or landmark" value={query}
-          onChange={e => {searchId.current++;setQuery(e.target.value);setMatches([])}}
-          onKeyDown={e => {if(e.key==='Enter'){e.preventDefault();if(query.trim())search()}}}/>
-        <button type="button" aria-label="Search map" className="px-3 bg-teal-800 text-white rounded-lg" disabled={!query.trim()} onClick={search}><Search size={18}/></button>
+          role="combobox" autoComplete="off" aria-autocomplete="list"
+          aria-controls="location-results" aria-expanded={!!matches.length}
+          aria-activedescendant={highlight >= 0 ? 'location-'+highlight : undefined}
+          onChange={e => edit(e.target.value)} onKeyDown={navigate}/>
+        <button type="button" aria-label="Search map" className="px-3 bg-teal-800 text-white rounded-lg" disabled={!query.trim()} onClick={() => search(query.trim())}><Search size={18}/></button>
       </div>
-      {matches.map(r => <button key={r.place_id} type="button" className="block text-left text-sm p-2 hover:bg-teal-50"
-        onClick={() => {setMatches([]);setQuery(r.formatted_address);controller.current.go(r.geometry.location.toJSON());revision.current++;setLabel(r.formatted_address.slice(0,120))}}>{r.formatted_address}</button>)}
+      <div id="location-results" role="listbox" aria-label="Suggested locations" hidden={!matches.length}
+        className="absolute left-0 right-0 top-full mt-1 max-h-[32vh] overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg">
+        {matches.map((r,i) => {
+          const [name,...rest] = r.formatted_address.split(', ')
+          return <button key={r.place_id} id={'location-'+i} type="button" role="option"
+            aria-selected={highlight===i} tabIndex={-1}
+            className="flex w-full items-center gap-3 border-b border-slate-100 p-3 text-left text-sm hover:bg-teal-50 aria-selected:bg-teal-50"
+            onMouseDown={e=>e.preventDefault()} onClick={()=>choose(r)}>
+            <MapPin size={17} className="shrink-0 text-teal-700"/>
+            <span><b>{name}</b><span className="block text-xs text-slate-600">{rest.join(', ')}</span></span>
+          </button>
+        })}
+      </div>
     </div>}
     <button type="button" disabled={mode === 'Loading map…'} onClick={locate} className="flex gap-2 items-center text-sm text-teal-800 font-semibold"><LocateFixed size={18}/>Use my current location</button>
     <div className="relative isolate overflow-hidden rounded-xl">

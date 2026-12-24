@@ -238,3 +238,45 @@ def test_pune_cycles_independent(client, monkeypatch):
     assert {c["dam"] for c in results["cycles"] if c["state"] == "Monitoring"} == set(
         dc.PUNE
     )
+
+def test_water_simulation_email(client, monkeypatch):
+    smtp = MagicMock()
+    monkeypatch.setattr(dc.smtplib, "SMTP_SSL", smtp)
+    monkeypatch.setenv("WATER_EMAIL", "water@example.org")
+    monkeypatch.setenv("SMTP_USER", "sender@example.org")
+    monkeypatch.setenv("SMTP_PASSWORD", "test")
+    monkeypatch.setattr(dc, "open_meteo", lambda r: ({}, "Offline"))
+    log = client.app.state.ledger
+    dam = next(iter(dc.PUNE))
+    key = client.post("/reservoir/demo", params={"dam": dam, "notify_water": True}).json()["id"]
+    dc.deliver(log, True)
+    client.post("/reservoir/demo?all_dams=true&notify_water=true")
+    dc.deliver(log, True)
+    send = smtp.return_value.__enter__.return_value.send_message
+    send.assert_called_once()
+    msg = send.call_args.args[0]
+    assert msg["To"] == "water@example.org"
+    assert dam in msg["Subject"] and "simulation" in msg["Subject"]
+    assert "reservoir.html" not in msg.get_content()
+    rows = client.get("/reservoir").json()["cycles"]
+    assert next(r for r in rows if r["id"] == key)["simulationEmail"] == "SMTP accepted"
+
+
+def test_manual_request(client, monkeypatch):
+    url = "/reservoir/request"
+    params = {"dam": "Training reservoir"}
+    assert client.post(url, params=params).status_code == 409
+    monkeypatch.setenv("DAM_AUTOMATION", "1")
+    log = client.app.state.ledger
+    key = client.post(url, params=params).json()["id"]
+    assert client.post(url, params=params).status_code == 409
+    dc.deliver(log)
+    assert client.post(url, params=params).json()["id"] == key
+    dc.deliver(log)
+    sent = dc.smtplib.SMTP_SSL.return_value.__enter__.return_value.send_message.call_args_list
+    assert len(sent) == 2
+    assert sent[0].args[0]["To"] == "WATER_EMAIL@example.org"
+    links = [m.args[0].get_content().split("/reservoir.html#")[1].split()[0] for m in sent]
+    assert links[0] == links[1]
+    assert client.post("/reservoir/task", json={"token":links[0],"action":"view"}).is_success
+    assert client.get("/reservoir").json()["cycles"][0]["reportEmail"] == "SMTP accepted"

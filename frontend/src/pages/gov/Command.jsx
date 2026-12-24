@@ -1,3 +1,4 @@
+import SavingsBasis from '../../components/SavingsBasis'
 import { ResponsePlan } from '@/components/dashboard/ResponsePlan'
 import { stamp } from './incidentTime'
 import { ScenarioClock } from './ScenarioClock'
@@ -471,6 +472,7 @@ export function Command() {
               <div className="panel" key={k}>
                 <p>{k}</p>
                 <strong className="text-2xl tracking-tight">{v}</strong>
+                {k === 'Estimated savings' && d && <SavingsBasis data={d} />}
               </div>
             ))}
           </div>

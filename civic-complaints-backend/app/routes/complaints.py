@@ -22,12 +22,20 @@ from sqlalchemy import and_, func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Cluster, Complaint, ComplaintState, Evidence, utcnow
+from app.models import (
+    Cluster,
+    Complaint,
+    ComplaintPin,
+    ComplaintState,
+    Evidence,
+    utcnow,
+)
 from app.schemas import ComplaintCreate, ComplaintSubmitResponse
 from app.services.clustering import assign_to_cluster, normalize_area
-from app.models import ComplaintPin
 from app.services.otp import verify_otp
 from app.services.rate_limiter import check_and_log_rate_limit
+
+db_dependency = Depends(get_db)
 
 router = APIRouter(prefix="/complaints", tags=["Complaints"])
 
@@ -47,7 +55,7 @@ def _extract_client_ip(request: Request) -> str:
 def submit_complaint(
     payload: ComplaintCreate,
     request: Request,
-    db: Session = Depends(get_db),
+    db: Session = db_dependency,
 ) -> ComplaintSubmitResponse:
     """Submit a public civic complaint with rate-limiting, duplicate clustering, and optional OTP."""
     return save_complaint(payload, request, db)
@@ -137,7 +145,7 @@ def with_photo(
     device_id: str = Form(min_length=1, max_length=120),
     phone: str | None = Form(None),
     otp_code: str | None = Form(None),
-    db: Session = Depends(get_db),
+    db: Session = db_dependency,
 ):
     try:
         payload = ComplaintCreate(
@@ -158,7 +166,7 @@ def with_photo(
 
 
 @router.get("/photos/{photo_id}")
-def evidence_image(photo_id: UUID, db: Session = Depends(get_db)):
+def evidence_image(photo_id: UUID, db: Session = db_dependency):
     evidence = db.get(Evidence, photo_id.hex)
     if not evidence:
         raise HTTPException(404, "Photo not found.")
@@ -195,7 +203,7 @@ def official(request: Request, authorization: str = Header(default="")):
 
 @router.patch("/{complaint_id}/status", dependencies=[Depends(official)])
 def change_status(
-    complaint_id: int, update: StatusUpdate, db: Session = Depends(get_db)
+    complaint_id: int, update: StatusUpdate, db: Session = db_dependency
 ):
     if not db.get(Complaint, complaint_id):
         raise HTTPException(404, "Complaint not found.")
@@ -208,7 +216,7 @@ def change_status(
 def reports(
     limit: int = Query(100, ge=1, le=200),
     offset: int = Query(0, ge=0),
-    db: Session = Depends(get_db),
+    db: Session = db_dependency,
 ):
     rows = report_rows(db, limit, offset)
     by_id = {r["id"]: r for r in rows}
@@ -218,7 +226,7 @@ def reports(
 
 
 @router.get("/{complaint_id}")
-def track(complaint_id: int, db: Session = Depends(get_db)):
+def track(complaint_id: int, db: Session = db_dependency):
     rows = report_rows(db, 1, 0, complaint_id)
     if not rows:
         raise HTTPException(404, "No such complaint.")
@@ -245,16 +253,16 @@ def report_rows(db, limit, offset, complaint_id=None):
         query = query.filter(Complaint.id == complaint_id)
     rows = query.order_by(Complaint.id.desc()).limit(limit).offset(offset).all()
     return [
-        dict(
-            id=c.id,
-            category=c.category,
-            area=c.area,
-            description=c.description,
-            verified=c.verified,
-            created_at=c.created_at,
-            photo_url=c.photo_url,
-            cluster_id=cid,
-            status=state or ("Clustered" if count and count > 1 else "Open"),
-        )
+        {
+            "id": c.id,
+            "category": c.category,
+            "area": c.area,
+            "description": c.description,
+            "verified": c.verified,
+            "created_at": c.created_at,
+            "photo_url": c.photo_url,
+            "cluster_id": cid,
+            "status": state or ("Clustered" if count and count > 1 else "Open"),
+        }
         for c, cid, count, state in rows
     ]

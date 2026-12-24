@@ -1,5 +1,6 @@
 import re
 from datetime import datetime, timedelta
+
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -44,10 +45,8 @@ def assign_to_cluster(
 
     if existing is not None:
         existing.report_count += 1
-        if current_time > existing.last_seen:
-            existing.last_seen = current_time
-        if current_time < existing.first_seen:
-            existing.first_seen = current_time
+        existing.last_seen = max(existing.last_seen, current_time)
+        existing.first_seen = min(existing.first_seen, current_time)
         db.flush()
         return existing, True
 

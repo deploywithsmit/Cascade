@@ -403,9 +403,10 @@ def test_untrusted_objective(api):
 ])
 def test_approval_notices(api, monkeypatch, categories, expected):
     from unittest.mock import MagicMock
+
     from cascade import plan_mail
 
-    client, stub, path = api
+    client, _, _ = api
     log = client.app.state.ledger
     for key, value in {"SMTP_USER":"office@example.org", "SMTP_PASSWORD":"dummy",
                        "WATER_EMAIL":"water@example.org", "TRAFFIC_EMAIL":"traffic@example.org"}.items():

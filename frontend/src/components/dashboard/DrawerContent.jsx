@@ -1,3 +1,4 @@
+import SavingsBasis from '../../components/SavingsBasis'
 import { planLabel } from '@/utils/agentNames'
 import { ResponsePlan } from '@/components/dashboard/ResponsePlan'
 import { ScenarioClock } from '@/pages/gov/ScenarioClock'
@@ -189,6 +190,7 @@ function Record({ id }) {
           </tbody>
         </table>
         <p>Estimated savings · ₹{d.savings?.toLocaleString('en-IN')}</p>
+                <SavingsBasis data={d} />
         {d.diagnostics?.map((line) => (
           <p key={line}>{line}</p>
         ))}

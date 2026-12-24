@@ -15,7 +15,7 @@ from google import genai
 from google.genai import types
 from pydantic import Field
 
-from . import dam_cycle, twin, plan_mail
+from . import dam_cycle, plan_mail, twin
 from .agents import AgentError, plan
 from .bridge import ClusterPlan, snapshot
 from .controls import (
@@ -82,6 +82,9 @@ def create_app(
         twin.tick(app.state.ledger)
         with app.state.ledger.connect() as db:
             db.executescript(dam_cycle.SCHEMA)
+            db.execute("CREATE TABLE IF NOT EXISTS savings_feed (url TEXT PRIMARY KEY, payload TEXT, checked TEXT)")
+        from . import savings
+        rates_timer = asyncio.create_task(savings.worker(app.state.ledger)) if db_path is None else None
         reservoir_timer = asyncio.create_task(
             dam_cycle.worker(app, external=db_path is None)
         )
@@ -99,6 +102,9 @@ def create_app(
         try:
             yield
         finally:
+            if rates_timer:
+                rates_timer.cancel()
+                await asyncio.gather(rates_timer, return_exceptions=True)
             reservoir_timer.cancel()
             notices.cancel()
             await asyncio.gather(notices, return_exceptions=True)

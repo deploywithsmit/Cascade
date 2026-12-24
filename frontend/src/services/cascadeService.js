@@ -52,21 +52,16 @@ export const cascadeService = {
       }
     }
 
-    const locLower = payload.location.toLowerCase()
-    const descLower = payload.description.toLowerCase()
+    // Use the civic service's area rules. A shared issue word alone is not a location.
+    const area = value => value.toLowerCase().trim().replace(/\s+/g, ' ')
+      .replace(/\bm\.?\s*g\.?\s+road\b/g, 'mg road')
+      .replace(/(\b(?:road|street|avenue))\s+junction(?:,?\s+sector\s+\d+)?$/, '$1')
+    const reportedArea = area(payload.location)
+    const matchedCluster = existingClusters.find(cluster =>
+      cluster.category === payload.category && area(cluster.location) === reportedArea
+    )
 
-    // Check semantic/location match against existing clusters for duplicate cluster detection demo
-    const matchedCluster = existingClusters.find((cluster) => {
-      if (cluster.category !== payload.category) return false
-      const locTokens = cluster.location.toLowerCase().split(/[\s,]+/).filter((w) => w.length > 3)
-      const locationOverlap = locTokens.some((tok) => locLower.includes(tok))
-      const keywordOverlap = cluster.keywords?.some(
-        (kw) => locLower.includes(kw) || descLower.includes(kw)
-      )
-      return locationOverlap || keywordOverlap
-    })
-
-    const newComplaintId = `CMP-2026-${Math.floor(4820 + Math.random() * 170)}`
+    const newComplaintId = `CMP-${new Date().getFullYear()}-${Date.now()}`
 
     if (matchedCluster) {
       return {
@@ -84,7 +79,7 @@ export const cascadeService = {
     return {
       outcome: 'NEW_COMPLAINT',
       complaintId: newComplaintId,
-      clusterId: `CLU-${payload.category.slice(0, 3).toUpperCase()}-${Math.floor(320 + Math.random() * 60)}`,
+      clusterId: `CLU-${payload.category.slice(0, 3).toUpperCase()}-${Date.now()}`,
       payload,
     }
   },

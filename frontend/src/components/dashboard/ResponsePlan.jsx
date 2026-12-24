@@ -1,3 +1,4 @@
+import SavingsBasis from '../../components/SavingsBasis'
 import { agentName, planLabel } from '@/utils/agentNames'
 import {
   Check,
@@ -64,6 +65,7 @@ export function ResponsePlan({ incident: i }) {
               <div>
                 <div className="text-xs text-teal-100">Est. savings</div>
                 <b className="text-sm">{rupees(d.savings)}</b>
+                <SavingsBasis data={d} />
               </div>
             </div>
           </div>

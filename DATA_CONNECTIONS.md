@@ -39,3 +39,15 @@ POST /water/preview uses the existing scenario contract. Network screening close
 ## Verification
 
 Run `.venv\Scripts\python -m pytest tests -q` at root and `..\.venv\Scripts\python -m pytest tests -q` from civic-complaints-backend. The new tests cover roles, in-flight cancellation, expiry, withdrawal, graph constraints, GIS output, duplicate and stale observations, request replay and untrusted objectives. The browser scripts in tests use the unchanged frontend. Run browser_review as a module. The test provider exercises the SDK contract without real inference. Earlier real Gemini traces in VERIFICATION.md predate these backend changes.
+
+## Incident savings feed
+
+Set SAVINGS_FEED_URL in the root .env to a trusted HTTPS JSON endpoint and recreate the API container. Use a public URL without credentials (the URL is stored in SQLite). Example format only, replace the timestamp with the actual source date and values with audited rates.
+
+```json
+{"city":"Pune","currency":"INR","as_of":"2026-12-20T00:00:00+05:30","rates":{"water_rs_m3":12,"immediate_rs":25000}}
+```
+
+Send one or more numeric fields from Rates in cascade/savings.py. Use INR per cubic metre, per person per percentage point per hour for supply, per congestion percentage point per hour for traffic, per complaint per hour, per severity point or per repair. Use hours for the baseline and a fraction for residual damage. Use a common source date for all supplied rates. Never renew the timestamp without checking the underlying figures.
+
+The API checks on startup when due and every 24 hours after success, retrying hourly on errors. It accepts data up to 30 days old. Missing rates use simulation defaults. New twin incidents snapshot the values. Existing estimates and the standalone severity calculator are unchanged.

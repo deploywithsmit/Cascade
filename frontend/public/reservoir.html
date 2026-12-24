@@ -43,7 +43,23 @@
     button:disabled {
       opacity: 0.5;
     }
-  body{background:#f4f7f6;color:#162722;font-family:Inter,system-ui,sans-serif;padding:clamp(10px,4vw,48px)}main{margin:0 auto;border:1px solid #dee7e4;border-radius:14px;box-shadow:0 6px 28px #19342d08;padding:clamp(18px,4vw,36px)}h1{letter-spacing:-.035em;font-weight:600}button{background:linear-gradient(#40877d,#21635c);border-radius:24px;font-weight:600}input,textarea{border:1px solid #cedbd7;border-radius:9px}summary{cursor:pointer;color:#156459} </style>
+  body{background:#f4f7f6;color:#162722;font-family:Inter,system-ui,sans-serif;padding:clamp(10px,4vw,48px)}main{margin:0 auto;border:1px solid #dee7e4;border-radius:14px;box-shadow:0 6px 28px #19342d08;padding:clamp(18px,4vw,36px)}h1{letter-spacing:-.035em;font-weight:600}button{background:linear-gradient(#40877d,#21635c);border-radius:24px;font-weight:600}input,textarea{border:1px solid #cedbd7;border-radius:9px}summary{cursor:pointer;color:#156459}
+    main{max-width:740px}strong,summary,#steps{color:#116e64;font-size:14px;font-weight:600}
+    h1{margin:6px 0;font-size:28px}#status{margin:0 0 16px;color:#435950}
+    #import{border-top:1px solid #dde9e6;padding-top:12px}
+    #steps{margin:22px 0 8px}progress{display:block;accent-color:#116e64;width:100%;height:9px;margin-top:6px}
+    h2{font-size:21px;margin:16px 0 4px}h3{font-size:16px;margin-bottom:8px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    label{font-size:14px;font-weight:600;min-width:0}input{background:#fcfefd;margin:5px 0 0;font-size:16px;font-weight:400;min-width:0}
+    small{display:block;color:#526860;font-weight:400;font-size:14px;margin:0 0 16px}
+    footer{display:flex;gap:12px;justify-content:flex-end;border-top:1px solid #dce7e3;margin-top:22px;padding-top:8px}
+    button{width:auto;padding:11px 24px;border-radius:10px}#back{background:#edf5f3;color:#195b53}
+    #error,#feedback{color:#963b21}#error:empty{display:none}dl{display:grid;grid-template-columns:1fr 1fr;font-size:14px}dd{overflow-wrap:anywhere}
+    dt,dd{margin:0;padding:6px;border-bottom:1px solid #edf1ef}
+    #page details{padding:12px;background:#f5f9f8;margin:8px 0;border-radius:10px}
+    #page summary{padding:4px}#page details[open] summary{margin-bottom:10px}
+    @media(max-width:540px){.grid{grid-template-columns:1fr}footer button{padding:10px 15px}}
+  </style>
   <main>
     <strong>CASCADE · WATER DEPARTMENT</strong>
     <h1 id="name">Reservoir reporting</h1>
@@ -53,32 +69,16 @@
       <pre id="rows"></pre>
     </details>
     <form hidden id="form">
-      <p>
-        Upload a JSON export or complete the template below. All volumes are in
-        million cubic metres. Use daily totals. Outflow includes deliveries,
-        losses and fixed releases. Enter the level in metres, surface area in
-        km² and the observation time with UTC offset.
-      </p>
-      <p id="guide">
-        Include at least seven distinct earlier dates with usage and weather.
-        Use a department-validated evaporation coefficient. Do not include
-        credentials or personal information.
-      </p>
-      <label
-        >JSON report<input
-          id="file"
-          type="file"
-          accept=".json,application/json"
-      /></label>
-      <label
-        >Review readings<textarea id="body" rows="18" required></textarea>
-      </label>
-      <label id="progress"
-        >Work completed and exceptions<input id="note" maxlength="500"
-      /></label>
-      <button id="submit">Submit report</button>
+      <details id="import">
+        <summary>Already have a report? Import a JSON file</summary>
+        <input aria-label="Report file" id="file" type="file" accept=".json,application/json">
+        <div id="feedback" role="status"></div>
+      </details>
+      <div id="steps"></div>
+      <div id="page"></div>
+      <p id="error" role="alert"></p>
+      <footer><button type="button" id="back">Back</button><button id="submit">Continue</button></footer>
     </form>
-    <p id="error" role="alert"></p>
   </main>
   <script>
     const el = (id) => document.getElementById(id),
@@ -109,7 +109,7 @@
       el('status').textContent =
         d.exception ||
         (d.state === 'Requested'
-          ? 'Report due ' + new Date(d.deadline * 1000).toLocaleString()
+          ? 'Report due ' + new Date(d.deadline * 1000).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}) + ' IST'
           : update
             ? 'Provide a fresh update each day.'
             : 'No action required.')
@@ -133,36 +133,8 @@
                 x.risk,
             )
             .join('\n')
-      el('progress').hidden = !update
-      el('guide').hidden = update
-      el('body').value = JSON.stringify(d.template, null, 2)
-      el('submit').textContent = update
-        ? 'Submit daily update'
-        : 'Submit report'
+      return d
     }
-    el('file').onchange = async (e) => {
-      if (e.target.files.length)
-        el('body').value = await e.target.files[0].text()
-    }
-    el('form').onsubmit = async (e) => {
-      e.preventDefault()
-      el('submit').disabled = true
-      try {
-        await call({
-          action: update ? 'update' : 'report',
-          [update ? 'reading' : 'report']: JSON.parse(el('body').value),
-          note: el('note').value,
-        })
-        el('form').hidden = true
-        el('status').textContent =
-          'Saved. Reopen this private link for the next update.'
-        el('error').textContent = ''
-      } catch (err) {
-        el('error').textContent = err.message
-      } finally {
-        el('submit').disabled = false
-      }
-    }
-    load().catch((e) => (el('status').textContent = e.message))
   </script>
+  <script src="/reservoir-form.js"></script>
 </html>

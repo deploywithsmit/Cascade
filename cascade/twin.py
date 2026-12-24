@@ -524,7 +524,11 @@ def mailbox(db, task):
     return result
 
 
-def analyze(k, repair_hours=4):
+from . import savings
+
+
+def analyze(k, repair_hours=4, rates=None):
+    r = rates or savings.Rates()
     name, i, node, bar, loss, pct, traffic, reports, action = CASES[k]
     pop = POP[i]
     demand = round(pop * 0.135 * (1.4 if k == 5 else 1))
@@ -540,20 +544,23 @@ def analyze(k, repair_hours=4):
     )
     impact = simulate_impact(node, AREAS[i], "09:00")
     best = find_best_window(node, AREAS[i]).best_window
+    hourly = (
+        loss * 3.6 * r.water_rs_m3
+        + abs(pct - 100) * pop * r.supply_rs_person_point_hour
+        + traffic * r.traffic_rs_point_hour
+        + reports * r.complaint_rs_hour
+    )
+
+    def damage_rs(model):
+        return int(model.total_severity * r.severity_rs_point + .5)
+
     options = []
     for window, hours, model, cost in [
-        ("Immediate", repair_hours, impact, 25000),
-        ("Off peak · " + best.time, repair_hours + 6, best, 12000),
+        ("Immediate", repair_hours, impact, r.immediate_rs),
+        ("Off peak · " + best.time, repair_hours + 6, best, r.off_peak_rs),
     ]:
         damage = round(
-            model.estimated_damage_rs * 0.25
-            + hours
-            * (
-                loss * 3.6 * 12
-                + abs(pct - 100) * pop * 0.003
-                + traffic * 12
-                + reports * 45
-            )
+            damage_rs(model) * r.residual_fraction + hours * hourly
         )
         options.append(
             {
@@ -567,9 +574,7 @@ def analyze(k, repair_hours=4):
         )
     pick = min((o for o in options if o["eligible"]), key=lambda o: o["total"])
     baseline = round(
-        impact.estimated_damage_rs
-        + 12
-        * (loss * 3.6 * 12 + abs(pct - 100) * pop * 0.003 + traffic * 12 + reports * 45)
+        damage_rs(impact) + r.baseline_hours * hourly
     )
     before = {
         "Pressure (bar)": bar,
@@ -1186,7 +1191,9 @@ def mount(app, official, write, review):
             if accelerated
             else x.hours * 3600
         )
-        d = analyze(x.kind, round(duration / 3600, 2))
+        rates, meta = savings.snapshot(log)
+        d = analyze(x.kind, round(duration / 3600, 2), rates)
+        d["pricing"] = {**meta, "rates": rates.model_dump()}
         now = datetime.now(UTC)
         start = now
         if x.clock == "accelerated" and x.start:

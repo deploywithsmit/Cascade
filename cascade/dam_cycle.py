@@ -114,7 +114,7 @@ def start(db, now, training=False, dam=None):
         key,
         "WATER",
         "Reservoir status report requested",
-        "Submit the dam status report within 24 hours. Use the JSON template on the private task page.",
+        "Submit the dam status report within 24 hours. Open the private link below to fill in the guided form or import a report.",
     )
     return key
 
@@ -138,7 +138,7 @@ def configured():
 
 def hold(db, k, d, reason):
     db.execute(
-        "UPDATE dam_mail SET status='Superseded' WHERE cycle=? AND status='Queued'",
+        "UPDATE dam_mail SET status='Superseded' WHERE cycle=? AND status='Queued' AND subject!='Dam simulation started'",
         (k,),
     )
     d["exception"] = reason
@@ -159,7 +159,7 @@ def schedule(log, now, external=True):
         migrate(db)
         for dam in reservoirs():
             last = db.execute(
-                "SELECT max(created) FROM dam_cycles WHERE demo=0 AND json_extract(data,'$.dam')=?",
+                "SELECT max(created) FROM dam_cycles WHERE demo=0 AND coalesce(json_extract(data,'$.extraRequest'),0)=0 AND json_extract(data,'$.dam')=?",
                 (dam,),
             ).fetchone()[0]
             if (
@@ -177,7 +177,7 @@ def schedule(log, now, external=True):
                         (old["id"],),
                     )
                     db.execute(
-                        "UPDATE dam_mail SET status='Superseded' WHERE cycle=? AND status='Queued'",
+                        "UPDATE dam_mail SET status='Superseded' WHERE cycle=? AND status='Queued' AND subject!='Dam simulation started'",
                         (old["id"],),
                     )
                     audit(db, old["id"], "Superseded by next collection cycle")
@@ -225,11 +225,32 @@ def schedule(log, now, external=True):
                     save(db, k, state, d)
 
 
-def deliver(log):
+SIM_NOTICE = "Dam simulation started"
+
+
+def queue_simulation_notice(db, key, name):
+    address = os.getenv("WATER_EMAIL", "").strip()
+    ready = address and os.getenv("SMTP_USER") and os.getenv("SMTP_PASSWORD")
+    status = "Queued" if ready else "Email configuration missing"
+    body = (
+        f"{name} · Cascade started a training simulation for the Water Department. "
+        "The reservoir readings are simulated. This is not a real incident or an "
+        "official report request. No field action is required."
+    )
+    db.execute(
+        "INSERT INTO dam_mail(cycle,recipient,subject,body,status) VALUES(?,?,?,?,?)",
+        (key, address, SIM_NOTICE, body, status),
+    )
+    audit(db, key, SIM_NOTICE, {"status": status, "message": body})
+
+
+def deliver(log, simulation=False):
     with log.connect() as db:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute(
-            "SELECT m.*,c.token FROM dam_mail m JOIN dam_cycles c ON m.cycle=c.id WHERE m.status='Queued' ORDER BY m.id LIMIT 1"
+            "SELECT m.*,c.token FROM dam_mail m JOIN dam_cycles c ON m.cycle=c.id "
+            "WHERE m.status='Queued' AND c.demo=? AND (c.demo=0 OR m.subject=?) ORDER BY m.id LIMIT 1",
+            (int(simulation), SIM_NOTICE),
         ).fetchone()
         if not row:
             return
@@ -245,29 +266,33 @@ def deliver(log):
         msg = EmailMessage()
         msg["From"] = user
         msg["To"] = row["recipient"]
-        msg["Subject"] = (
-            "[Cascade advisory] " + row["body"].split(" · ")[0] + " · " + row["subject"]
-        )
-        path = (
-            "/gov/water?cycle=" + row["cycle"]
-            if row["subject"]
-            in {
-                "Reservoir plan requires review",
-                "Review 15-day water plan",
-                "Dam report overdue",
-                "Monitoring completed",
-            }
-            else "/reservoir.html#" + row["token"]
-        )
-        msg.set_content(
-            row["body"]
-            + "\n\n"
-            + task_origin()
-            + path
-            + "\n\nReference "
-            + row["cycle"]
-            + ". Follow verified official instructions. No physical control is automated."
-        )
+        if simulation:
+            msg["Subject"] = "[Cascade simulation] " + row["body"].split(" · ")[0] + " - training started"
+            msg.set_content(row["body"] + "\n\nSimulation reference " + row["cycle"])
+        else:
+            msg["Subject"] = (
+                "[Cascade advisory] " + row["body"].split(" · ")[0] + " · " + row["subject"]
+            )
+            path = (
+                "/gov/water?cycle=" + row["cycle"]
+                if row["subject"]
+                in {
+                    "Reservoir plan requires review",
+                    "Review 15-day water plan",
+                    "Dam report overdue",
+                    "Monitoring completed",
+                }
+                else "/reservoir.html#" + row["token"]
+            )
+            msg.set_content(
+                row["body"]
+                + "\n\n"
+                + task_origin()
+                + path
+                + "\n\nReference "
+                + row["cycle"]
+                + ". Follow verified official instructions. No physical control is automated."
+            )
         with smtplib.SMTP_SSL(
             os.getenv("SMTP_HOST") or "smtp.gmail.com",
             465,
@@ -322,7 +347,7 @@ def submit(db, row, r, now):
     ):
         d.pop(field, None)
     db.execute(
-        "UPDATE dam_mail SET status='Superseded' WHERE cycle=? AND status='Queued'",
+        "UPDATE dam_mail SET status='Superseded' WHERE cycle=? AND status='Queued' AND subject!='Dam simulation started'",
         (k,),
     )
     save(db, k, "Submitted", d)
@@ -627,6 +652,8 @@ async def worker(app, external=True):
             await asyncio.to_thread(
                 schedule, app.state.ledger, int(time.time()), external
             )
+            if external:
+                await asyncio.to_thread(deliver, app.state.ledger, True)
             if external and enabled() and configured():
                 await asyncio.to_thread(deliver, app.state.ledger)
                 await asyncio.to_thread(collect, app.state.ledger)
@@ -648,6 +675,7 @@ def mount(app, official, review):
                 "enabled": enabled(),
                 "configured": configured(),
                 "weather": "Open-Meteo",
+                "localLinks": not os.getenv("CASCADE_PUBLIC_URL", "").strip(),
                 "dams": [
                     {
                         "name": name,
@@ -663,6 +691,14 @@ def mount(app, official, review):
                         "dam": site(json.loads(r["data"])),
                         "created": r["created"],
                         "demo": bool(r["demo"]),
+                        "reportEmail": next((m[0] for m in db.execute(
+                            "SELECT status FROM dam_mail WHERE cycle=? AND subject='Reservoir status report requested' ORDER BY id DESC LIMIT 1",
+                            (r["id"],),
+                        )), None) if not r["demo"] else None,
+                        "simulationEmail": next((m[0] for m in db.execute(
+                            "SELECT status FROM dam_mail WHERE cycle=? AND subject=?",
+                            (r["id"], SIM_NOTICE),
+                        )), None),
                         "state": r["state"],
                         "data": json.loads(r["data"]),
                         "audit": [
@@ -679,8 +715,42 @@ def mount(app, official, review):
                 ],
             }
 
+    @app.post("/reservoir/request")
+    def request_report(dam: str, user: Annotated[dict, Depends(review)]):
+        if dam not in reservoirs():
+            raise HTTPException(422, "Select a scheduled dam")
+        if not enabled() or not configured():
+            raise HTTPException(409, "Enable dam automation and complete email and AI setup first.")
+        with app.state.ledger.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            now = int(time.time())
+            rows = db.execute(
+                "SELECT * FROM dam_cycles WHERE demo=0 AND json_extract(data,'$.dam')=? ORDER BY rowid DESC",
+                (dam,),
+            ).fetchall()
+            pending = next((r for r in rows if r["state"] == "Requested"), None)
+            if pending:
+                key = pending["id"]
+                if db.execute(
+                    "SELECT 1 FROM dam_mail WHERE cycle=? AND status IN ('Queued','Sending') AND subject IN ('Reservoir status report requested','Overdue dam report')",
+                    (key,),
+                ).fetchone():
+                    raise HTTPException(409, "A report email is already in progress.")
+                deadline = json.loads(pending["data"])["deadline"]
+                notice(db, key, "WATER", "Reservoir status report requested",
+                       "Please submit current dam readings using the private report link. "
+                       + ("This report is overdue." if now >= deadline else "The original deadline still applies."))
+            else:
+                if any(r["state"] in ("Submitted", "Processing", "Review") for r in rows):
+                    raise HTTPException(409, "Finish the current analysis or review first.")
+                key = start(db, now, dam=dam)
+                if rows:
+                    db.execute("UPDATE dam_cycles SET data=json_set(data,'$.extraRequest',1) WHERE id=?", (key,))
+            audit(db, key, "Manual report request", {"resend": bool(pending)}, user["user"])
+        return {"id": key}
+
     @app.post("/reservoir/demo", dependencies=[Depends(review)])
-    def training(dam: str = "", all_dams: bool = False):
+    def training(dam: str = "", all_dams: bool = False, notify_water: bool = False):
         names = list(dict.fromkeys([*PUNE, *reservoirs()]))
         if dam and dam not in names:
             raise HTTPException(422, "Select a listed dam")
@@ -702,6 +772,8 @@ def mount(app, official, review):
                     report,
                     time.time(),
                 )
+                if notify_water and not all_dams:
+                    queue_simulation_notice(db, key, name)
                 ids.append(key)
         return {"id": ids[0], "ids": ids}
 

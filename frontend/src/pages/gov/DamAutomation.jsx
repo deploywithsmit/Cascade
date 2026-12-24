@@ -1,8 +1,16 @@
+import { DamActivity } from './DamActivity'
 import { DailyForecast } from './DailyForecast'
 import { useEffect, useState } from 'react'
 import { apiClient as api } from '@/services/api'
 import { Button } from '@/components/ui/Button'
 import { stamp } from './incidentTime'
+// Display-only WRD/Pravah snapshot. Never submit as a department report.
+const publishedStorage = {
+  'Khadakwasla Dam': { mcm: 22.56, pct: 40.35, date: '22 Dec 2026' },
+  'Panshet Dam': { mcm: 196.46, pct: 65.14, date: '22 Dec 2026' },
+  'Varasgaon Dam': { mcm: 281.64, pct: 77.56, date: '21 Dec 2026' },
+  'Temghar Dam': { mcm: 43.28, pct: 41.22, date: '22 Dec 2026' },
+}
 const fmt = (n) => n.toFixed(3)
 function Plan({ cycle: c, send, busy }) {
   const d = c.data,
@@ -189,19 +197,7 @@ function Plan({ cycle: c, send, busy }) {
           ))}
         </>
       )}
-      <details>
-        <summary>Audit log · {c.audit.length} events</summary>
-        {c.audit.map((e, n) => (
-          <details key={n}>
-            <summary>
-              {stamp(e.at)} IST · {e.actor} · {e.event}
-            </summary>
-            <pre className="text-xs overflow-auto max-h-64">
-              {JSON.stringify(JSON.parse(e.body), null, 2)}
-            </pre>
-          </details>
-        ))}
-      </details>
+      <DamActivity key={c.id} cycle={c} />
     </section>
   )
 }
@@ -251,6 +247,9 @@ export function DamAutomation() {
     select((matching.find((v) => !v.demo) || matching[0])?.id || '')
   }
   const site = data?.dams.find((d) => d.name === active)
+  const live = recent.find(v => !v.demo && v.dam === active)
+  const pending = live?.state === 'Requested'
+  const sending = pending && ['Queued', 'Sending'].includes(live.reportEmail)
   const reported = data?.dams.filter((d) =>
     cycles.some((v) => !v.demo && v.dam === d.name && v.data.report),
   ).length
@@ -287,8 +286,8 @@ export function DamAutomation() {
                       {[
                         'Dam & river',
                         'Reference capacity',
-                        'Reported storage',
-                        'Water level',
+                        'Stored water',
+                        'Capacity filled',
                         'Last reading · IST',
                         'Department cycle',
                       ].map((t) => (
@@ -303,6 +302,7 @@ export function DamAutomation() {
                       )
                       const record = list.find((v) => v.data.report)
                       const report = record?.data.report
+                      const snapshot = publishedStorage[dam.name]
                       const m = record?.data.updates?.at(-1)?.reading || report
                       return (
                         <tr
@@ -325,17 +325,19 @@ export function DamAutomation() {
                               : 'Unavailable'}
                           </td>
                           <td>
-                            {m
-                              ? fmt(m.storage) +
-                                ' MCM · ' +
-                                Math.round(
-                                  (m.storage / report.capacity) * 100,
-                                ) +
-                                '%'
-                              : 'Unavailable'}
+                            {m ? fmt(m.storage) + ' MCM' : snapshot ? snapshot.mcm + ' MCM' : 'Awaiting report'}
+                            {m && <div className="text-xs">Level · {m.level_m} m</div>}
                           </td>
-                          <td>{m ? m.level_m + ' m' : 'Unavailable'}</td>
-                          <td>{m ? stamp(m.observed_at) : 'No report'}</td>
+                          <td>
+                            {m ? ((m.storage / report.capacity) * 100).toFixed(2) + '%'
+                              : snapshot ? snapshot.pct + '%' : '—'}
+                          </td>
+                          <td>
+                            {m ? stamp(m.observed_at) : snapshot?.date || 'No report'}
+                            <div className="text-xs text-teal-800">
+                              {m ? 'Department' : snapshot ? 'Public snapshot' : ''}
+                            </div>
+                          </td>
                           <td>
                             {list[0]?.state ||
                               (dam.scheduled
@@ -357,8 +359,11 @@ export function DamAutomation() {
                 >
                   Khadakwasla project summary
                 </a>{' '}
-                · TMC means thousand million cubic feet. Percentages use each
-                report’s capacity. Readings are from submitted reports only.
+                · <a className="underline text-teal-800" href="https://www.mumbailakewaterlevel.in/pune-dam-water-levels/" target="_blank" rel="noreferrer">
+                  Public storage data (WRD / Pravah via Mumbai Lake Water Level)
+                </a>. Dated snapshots are shown until a department report arrives.
+                Only department readings include water height. MCM = million cubic metres.
+                TMC = thousand million cubic feet.
               </p>
             </>
           )}
@@ -394,11 +399,29 @@ export function DamAutomation() {
             {data && (
               <>
                 {' '}
+                <div className="my-3 space-y-2 border-b pb-3">
+                  <Button
+                    disabled={busy || sending || !data.enabled || !data.configured || !site?.scheduled}
+                    onClick={() => {
+                      if (window.confirm(
+                        (pending ? 'Resend the existing report link' : 'Send a report request') +
+                        ' for ' + active + ' to the Water Department by email?' +
+                        (data.localLinks ? ' The link only opens on this computer.' : '')
+                      )) send('request?dam=' + encodeURIComponent(active))
+                    }}
+                  >
+                    {pending ? 'Resend Report Request' : 'Request Live Dam Report'}
+                  </Button>
+                  <p className="text-xs" role="status">
+                    Official Water Department email{live?.reportEmail && ' · ' + live.reportEmail}
+                    {data.localLinks && ' · Report link works on this computer only.'}
+                  </p>
+                </div>
                 <div className="flex flex-wrap gap-2 items-center">
                   <Button
                     disabled={busy}
                     onClick={() =>
-                      send('demo?dam=' + encodeURIComponent(active))
+                      send('demo?notify_water=true&dam=' + encodeURIComponent(active))
                     }
                   >
                     Run Dam Simulation
@@ -412,8 +435,17 @@ export function DamAutomation() {
                   </Button>
                 </div>
                 <p className="text-xs">
-                  Training uses simulated dam readings and requests live weather. Missing days use simulated history. No emails.
+                  Run Dam Simulation emails one training notice to the Water Department.
+                  Simulate All Dams sends no email. Readings are simulated. Weather
+                  uses live forecasts with simulated history for missing days.
                 </p>
+                {c?.simulationEmail && (
+                  <p role="status" className="text-sm font-medium">
+                    Water Department email · {c.simulationEmail === 'SMTP accepted'
+                      ? 'Accepted by mail server'
+                      : c.simulationEmail}
+                  </p>
+                )}
               </>
             )}
             {error && <p role="alert">{error}</p>}

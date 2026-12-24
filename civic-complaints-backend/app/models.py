@@ -1,12 +1,23 @@
-from datetime import datetime, timezone
-from sqlalchemy import LargeBinary, Boolean, Column, DateTime, Integer, String, Text, Float, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    LargeBinary,
+    String,
+    Text,
+)
 
 from app.database import Base
 
 
 def utcnow() -> datetime:
     """Return current UTC time as a naive datetime for consistent SQLite storage/comparison."""
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 class ComplaintPin(Base):

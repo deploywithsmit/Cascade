@@ -4,6 +4,7 @@ services:
       context: .
       target: api
     environment:
+      SAVINGS_FEED_URL: ${SAVINGS_FEED_URL:-}
       DAM_AUTOMATION: ${DAM_AUTOMATION:-}
       DAM_FEED_URL: ${DAM_FEED_URL:-}
       DAM_FEED_TOKEN: ${DAM_FEED_TOKEN:-}
